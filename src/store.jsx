@@ -5,16 +5,16 @@ import { allLessons } from './data/courses'
 // All app data lives here and is kept in this browser (localStorage).
 // To connect a real server, replace the bodies of these actions with API calls.
 
-const KEY = 'pathshala-state-v1'
-const OLD_KEY = 'kaksha-state-v1' // data saved before the platform was renamed
+const KEY = 'skillfittraining-state-v1'
+const OLD_KEYS = ['pathshala-state-v1', 'kaksha-state-v1'] // data saved under the platform's earlier names
 const Ctx = createContext(null)
 export const useStore = () => useContext(Ctx)
 
 const load = () => {
   try {
-    const old = localStorage.getItem(OLD_KEY)
-    if (old && !localStorage.getItem(KEY)) localStorage.setItem(KEY, old.replaceAll('@kaksha.test', '@pathshala.test').replace(/\bK([SC])-(?=[0-9A-F]{4})/g, 'P$1-'))
-    localStorage.removeItem(OLD_KEY)
+    const old = OLD_KEYS.map((k) => localStorage.getItem(k)).find(Boolean)
+    if (old && !localStorage.getItem(KEY)) localStorage.setItem(KEY, old.replace(/@(pathshala|kaksha)\.test/g, '@skillfittraining.test').replace(/\b[PK]S-(?=\d{4})/g, 'SF-').replace(/\b[PK]C-(?=[0-9A-F]{6})/g, 'SC-'))
+    OLD_KEYS.forEach((k) => localStorage.removeItem(k))
     const raw = localStorage.getItem(KEY)
     if (raw) return { ...seedState(), ...JSON.parse(raw) }
   } catch { /* unreadable: start fresh */ }
@@ -122,7 +122,7 @@ export function StoreProvider({ children }) {
         return { type: i.type, id: i.id, title: i.title, amount }
       })
       const nums = s.orders.map((o) => Number(o.id.split('-')[1]))
-      const o = { id: `PS-${Math.max(1000, ...nums) + 1}`, uid, at: now(), method, status: 'paid', coupon: q.coupon?.code ?? '', total: q.total, items }
+      const o = { id: `SF-${Math.max(1000, ...nums) + 1}`, uid, at: now(), method, status: 'paid', coupon: q.coupon?.code ?? '', total: q.total, items }
       const bought = items.find((i) => i.type === 'plan')
       const until = bought && new Date(Date.now() + PLANS.find((x) => x.id === bought.id).days * 864e5).toISOString()
       up((p) => ({
@@ -156,7 +156,7 @@ export function StoreProvider({ children }) {
       const done = on ? [...new Set([...e.done, lid])] : e.done.filter((x) => x !== lid)
       const all = allLessons(c).every((l) => done.includes(l.id))
       const first = all && !e.cert
-      const next = { ...e, done, ...(first ? { completedAt: now(), cert: 'PC-' + Math.random().toString(16).slice(2, 8).toUpperCase().padEnd(6, '0') } : {}) }
+      const next = { ...e, done, ...(first ? { completedAt: now(), cert: 'SC-' + Math.random().toString(16).slice(2, 8).toUpperCase().padEnd(6, '0') } : {}) }
       return {
         learn: { ...p.learn, [uid]: { ...p.learn[uid], [cid]: next } },
         inbox: first ? [note(uid, `Your certificate for ${c.title} is ready.`, '/student/certificates'), ...p.inbox] : p.inbox,

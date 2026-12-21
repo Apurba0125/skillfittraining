@@ -190,7 +190,7 @@ export function VerifyPage() {
   let hit = null
   for (const uid in s.learn) for (const cid in s.learn[uid]) if (asked && s.learn[uid][cid].cert === asked) hit = { who: person(uid), c: course(cid), at: s.learn[uid][cid].completedAt }
   return <div className="wrap page"><div className="stack l" style={{ maxWidth: 620, marginInline: 'auto' }}><div className="stack s"><h1>Verify a certificate</h1><p className="lead">Enter the ID printed at the bottom of the certificate.</p></div>
-    <form className="row" style={{ alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); setSp({ id: id.trim() }) }}><div className="grow"><Field label="Certificate ID"><input placeholder="PC-7F3A91" value={id} onChange={(e) => setId(e.target.value)} /></Field></div><Btn type="submit">Verify</Btn></form>
+    <form className="row" style={{ alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); setSp({ id: id.trim() }) }}><div className="grow"><Field label="Certificate ID"><input placeholder="SC-7F3A91" value={id} onChange={(e) => setId(e.target.value)} /></Field></div><Btn type="submit">Verify</Btn></form>
     <div role="status">{asked && (hit ? <div className="card stack s" style={{ background: 'var(--ok-wash)', border: 0 }}><h3 className="row"><BadgeCheck color="var(--ok)" aria-hidden />This certificate is valid</h3><p>{hit.who.name} completed <span className="strong">{hit.c.title}</span> on {day(hit.at)}.</p></div> : <div className="card" style={{ background: 'var(--red-wash)', border: 0 }}><h3>No certificate has this ID</h3><p>Check each letter and number, then try again.</p></div>)}</div></div></div>
 }
 

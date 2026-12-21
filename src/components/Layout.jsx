@@ -85,7 +85,7 @@ function Header() {
           <Link to="/courses">All courses</Link>
           {MAIN.map(([to, name]) => <Link key={to} to={to}>{name}</Link>)}
           <Link to="/help">User manual</Link>
-          {!user && <Link to="/login">Log in</Link>}
+          {!user && <><Link to="/login">Log in</Link><Link to="/signup">Sign up</Link></>}
         </div>
       )}
     </header>

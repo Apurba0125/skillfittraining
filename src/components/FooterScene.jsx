@@ -96,14 +96,17 @@ const Writer = () => (
   </svg>
 )
 
+// Rough width of the name in ems, so the letters fill the same space whatever the name is
+const ems = (name) => [...name].reduce((w, ch) => w + (/[iljI.]/.test(ch) ? 0.25 : /[ftr ]/.test(ch) ? 0.32 : /[mwMW]/.test(ch) ? 0.78 : /[A-Z]/.test(ch) ? 0.58 : 0.47), 0)
+
 export default function FooterScene({ name }) {
-  // one student sits on the low letter nearest the middle, whatever the name is
-  const low = [...name].map((ch, i) => ('acemnorsuvwxz'.includes(ch) ? i : -1)).filter((i) => i > 0)
-  const seat = low.sort((a, b) => Math.abs(a - (name.length - 1) / 2) - Math.abs(b - (name.length - 1) / 2))[0]
+  // one student sits on the flat top of a T if the name has one, otherwise on the low letter nearest the middle
+  const mid = (name.length - 1) / 2, near = (set) => [...name].map((ch, i) => (set.includes(ch) ? i : -1)).filter((i) => i > 0).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0]
+  const top = near('T'), seat = top ?? near('acemnosuvwxz')
   return (
-    <div className="stand" aria-hidden>
+    <div className="stand" style={{ '--ems': ems(name).toFixed(2) }} aria-hidden>
       <Plane />
-      <div className="word">{seat ? <>{name.slice(0, seat)}<span>{name[seat]}<Percher /></span>{name.slice(seat + 1)}</> : name}</div>
+      <div className="word">{seat ? <>{name.slice(0, seat)}<span className={top ? 'high' : ''}>{name[seat]}<Percher /></span>{name.slice(seat + 1)}</> : name}</div>
       <div className="shelf" />
       <Reader /><Writer />
       <div className="floor" />

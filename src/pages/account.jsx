@@ -19,7 +19,7 @@ export function LoginPage() {
   const send = (e) => { e.preventDefault(); const x = {}; if (!emailOk(v.email)) x.email = 'Enter an email such as name@example.com.'; if (!v.password) x.password = 'Enter your password.'; setErr(x); if (!Object.keys(x).length) enter(v.email) }
   return <div className="auth"><div><div className="box stack l"><div className="stack s"><h1>Log in</h1><p>New here? <Link to={`/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Create an account</Link></p></div>
     <form className="stack" onSubmit={send} noValidate><Field label="Email" error={err.email}><input type="email" autoComplete="email" {...f('email')} /></Field><Field label="Password" error={err.password}><input type="password" autoComplete="current-password" {...f('password')} /></Field><Btn wide type="submit">Log in</Btn><Link to="/forgot">Forgot your password?</Link></form>
-    <div className="card stack s" style={{ background: 'var(--quiet)' }}><h4>Try the demo</h4><p className="small">Open a sample account with one click. Passwords are not checked in this demo.</p><div className="row">{['student', 'teacher', 'admin'].map((r) => <Btn key={r} size="sm" kind="line" onClick={() => enter(`${r}@pathshala.test`)}>{r[0].toUpperCase() + r.slice(1)}</Btn>)}</div></div></div></div><Side /></div>
+    <div className="card stack s" style={{ background: 'var(--quiet)' }}><h4>Try the demo</h4><p className="small">Open a sample account with one click. Passwords are not checked in this demo.</p><div className="row">{['student', 'teacher', 'admin'].map((r) => <Btn key={r} size="sm" kind="line" onClick={() => enter(`${r}@skillfittraining.test`)}>{r[0].toUpperCase() + r.slice(1)}</Btn>)}</div></div></div></div><Side /></div>
 }
 
 export function SignupPage() {

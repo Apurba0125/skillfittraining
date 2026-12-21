@@ -1,8 +1,8 @@
-# Pathshala: e-learning platform UI
+# SkillFit Training: e-learning platform UI
 
 A React interface for an e-learning platform with student, teacher and administrator areas.
 
-Live demo: https://apurba0125.github.io/Pathshala/
+Live demo: https://apurba0125.github.io/skillfittraining/
 
 **This is a front end only.** Data lives in the browser (localStorage). Logins do not check passwords, payments are simulated and no email is sent. Add a server before real people use it.
 

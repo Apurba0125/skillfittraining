@@ -2,8 +2,8 @@ import { COURSES, allLessons } from './courses'
 
 // Change the platform's name and contact details here; every page reads them.
 export const BRAND = {
-  name: 'Pathshala',
-  email: 'help@pathshala.test',
+  name: 'SkillFit Training',
+  email: 'help@skillfittraining.test',
   phone: '555-0100',
   platformShare: 0.3, // the part of each sale the platform keeps
 }
@@ -17,16 +17,16 @@ export const PLANS = [
 const daysAgo = (d, h = 11) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, 0, 0, 0); return x.toISOString() }
 
 const USERS = [
-  { id: 'u1', role: 'student', name: 'Riya Sen', email: 'student@pathshala.test' },
-  { id: 't1', role: 'teacher', name: 'Meera Nair', email: 'teacher@pathshala.test', title: 'Physics and computer science', bio: 'Teaches mechanics and database systems with worked problems first and theory second.' },
-  { id: 'a1', role: 'admin', name: 'Arvind Rao', email: 'admin@pathshala.test' },
-  { id: 't2', role: 'teacher', name: 'Sourav Dutta', email: 'sourav@pathshala.test', title: 'Mathematics and commerce', bio: 'Teaches in Bengali and Hindi, and writes board-style practice sets.' },
-  { id: 't3', role: 'teacher', name: 'Nikhil Joshi', email: 'nikhil@pathshala.test', title: 'Programming', bio: 'Builds a small working program in every lesson.' },
-  { id: 't4', role: 'teacher', name: 'Farah Khan', email: 'farah@pathshala.test', title: 'Biology and science', bio: 'Explains science through diagrams and home experiments.' },
-  { id: 't5', role: 'teacher', name: 'Ananya Iyer', email: 'ananya@pathshala.test', title: 'Algorithms and machine learning', bio: 'Shows the reasoning behind every algorithm before the code.' },
-  { id: 'u2', role: 'student', name: 'Kabir Das', email: 'kabir@pathshala.test' },
-  { id: 'u3', role: 'student', name: 'Ishita Roy', email: 'ishita@pathshala.test' },
-  { id: 'u4', role: 'student', name: 'Dev Patel', email: 'dev@pathshala.test' },
+  { id: 'u1', role: 'student', name: 'Riya Sen', email: 'student@skillfittraining.test' },
+  { id: 't1', role: 'teacher', name: 'Meera Nair', email: 'teacher@skillfittraining.test', title: 'Physics and computer science', bio: 'Teaches mechanics and database systems with worked problems first and theory second.' },
+  { id: 'a1', role: 'admin', name: 'Arvind Rao', email: 'admin@skillfittraining.test' },
+  { id: 't2', role: 'teacher', name: 'Sourav Dutta', email: 'sourav@skillfittraining.test', title: 'Mathematics and commerce', bio: 'Teaches in Bengali and Hindi, and writes board-style practice sets.' },
+  { id: 't3', role: 'teacher', name: 'Nikhil Joshi', email: 'nikhil@skillfittraining.test', title: 'Programming', bio: 'Builds a small working program in every lesson.' },
+  { id: 't4', role: 'teacher', name: 'Farah Khan', email: 'farah@skillfittraining.test', title: 'Biology and science', bio: 'Explains science through diagrams and home experiments.' },
+  { id: 't5', role: 'teacher', name: 'Ananya Iyer', email: 'ananya@skillfittraining.test', title: 'Algorithms and machine learning', bio: 'Shows the reasoning behind every algorithm before the code.' },
+  { id: 'u2', role: 'student', name: 'Kabir Das', email: 'kabir@skillfittraining.test' },
+  { id: 'u3', role: 'student', name: 'Ishita Roy', email: 'ishita@skillfittraining.test' },
+  { id: 'u4', role: 'student', name: 'Dev Patel', email: 'dev@skillfittraining.test' },
 ].map((u, i) => ({ status: 'active', joined: daysAgo(200 - i * 14), phone: '', ...u }))
 
 const course = (id) => COURSES.find((c) => c.id === id)
@@ -35,7 +35,7 @@ const progress = (id, n, ago) => {
   return { at: daysAgo(ago), done: ls.slice(0, n), last: ls[Math.min(n, ls.length - 1)], notes: {} }
 }
 const order = (n, uid, id, ago, method = 'UPI') => ({
-  id: `PS-${1000 + n}`, uid, at: daysAgo(ago), method, status: 'paid', coupon: '', total: course(id).price,
+  id: `SF-${1000 + n}`, uid, at: daysAgo(ago), method, status: 'paid', coupon: '', total: course(id).price,
   items: [{ type: 'course', id, title: course(id).title, amount: course(id).price }],
 })
 
@@ -68,7 +68,7 @@ export const seedState = () => ({
     u1: {
       'mechanics-jee': progress('mechanics-jee', 4, 21),
       'database-systems': progress('database-systems', 2, 12),
-      'python-first-steps': { ...progress('python-first-steps', 7, 70), completedAt: daysAgo(30), cert: 'PC-7F3A91' },
+      'python-first-steps': { ...progress('python-first-steps', 7, 70), completedAt: daysAgo(30), cert: 'SC-7F3A91' },
     },
     u2: { 'mechanics-jee': progress('mechanics-jee', 6, 40) },
     u3: { 'data-structures': progress('data-structures', 3, 25) },
