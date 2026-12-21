@@ -1,0 +1,100 @@
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Bell, BellRing, Heart } from 'lucide-react'
+import { hours, inr, liveStatus, time, useStore } from '../store'
+import { totalMin } from '../data/courses'
+import { Badge, Btn, IconBtn, Stars } from './ui'
+import { Cover } from './Cover'
+import { Portrait } from './decor'
+
+export function SaveBtn({ id, className = '' }) {
+  const { user, saved, act } = useStore()
+  const go = useNavigate(), loc = useLocation()
+  if (user && user.role !== 'student') return null
+  const on = saved.includes(id)
+  return <IconBtn className={`${className} ${on ? 'on' : ''}`} label={on ? 'Remove from saved' : 'Save for later'} aria-pressed={on} icon={(p) => <Heart {...p} fill={on ? 'currentColor' : 'none'} />}
+    onClick={() => { if (!user) return go(`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`); act.toggleSaved(id); act.toast(on ? 'Removed from saved' : 'Saved for later') }} />
+}
+
+export const Price = ({ c }) => <span className="price">{inr(c.price)}{c.mrp > c.price && <s><span className="sr">Usual price </span>{inr(c.mrp)}</s>}</span>
+
+export function CourseCard({ course: c }) {
+  const { person } = useStore()
+  return (
+    <article className="course">
+      <Cover course={c} /><SaveBtn id={c.id} className="save" />
+      <div className="body">
+        <h3><Link to={`/courses/${c.id}`}>{c.title}</Link></h3>
+        <div className="row small" style={{ gap: 9 }}><Portrait id={c.teacher} size={30} /><span>{person(c.teacher)?.name}</span></div>
+        <div className="row small" style={{ gap: '2px 14px' }}><Stars value={c.rating} count={c.ratings} /><span className="mute">{hours(totalMin(c))}</span></div>
+        <div className="foot-row"><Price c={c} /><Badge tone="blue">{c.level}</Badge></div>
+      </div>
+    </article>
+  )
+}
+
+export const dayName = (d) => {
+  const a = new Date(d), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0)
+  const n = Math.round((a - b) / 864e5)
+  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : a.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })
+}
+
+export function LiveAction({ l }) {
+  const { user, reminders, act } = useStore()
+  const st = liveStatus(l), on = reminders.includes(l.id)
+  return st === 'live' ? <Btn size="sm" to={`/live/${l.id}`}>Join class</Btn>
+    : st === 'ended' ? <Badge>Ended</Badge>
+    : user?.role === 'student' ? <Btn size="sm" kind={on ? 'soft' : 'line'} icon={on ? BellRing : Bell} aria-pressed={on} onClick={() => { act.toggleReminder(l.id); act.toast(on ? 'Removed from your timetable' : 'Added to your timetable') }}>{on ? 'On timetable' : 'Add to timetable'}</Btn>
+    : <Btn size="sm" kind="line" to={`/live/${l.id}`}>Details</Btn>
+}
+const LiveTags = ({ l }) => <>{liveStatus(l) === 'live' && <Badge tone="red"><span className="dot" />Live now</Badge>}{l.open && <Badge tone="ok">Open to all</Badge>}</>
+
+export function LiveCard({ l }) {
+  const { course, person } = useStore()
+  const c = course(l.course), d = new Date(l.start)
+  return (
+    <article className="ticket" style={{ '--c': `color-mix(in oklab, ${c?.color ?? '#2b3fd0'} 62%, #12163a)` }}>
+      <div className="date"><span>{d.toLocaleDateString('en-IN', { weekday: 'short' })}</span><b>{d.getDate()}</b><span>{d.toLocaleDateString('en-IN', { month: 'short' })}</span></div>
+      <div className="in">
+        <div className="stack s"><div className="row tight"><span className="strong">{time(l.start)}</span><span className="mute small">{hours(l.min)}</span><LiveTags l={l} /></div><h3>{l.title}</h3><p className="small"><Link to={`/courses/${c?.id}`}>{c?.title}</Link></p></div>
+        <div className="row between"><span className="who"><Portrait id={l.teacher} size={34} />{person(l.teacher)?.name}</span><LiveAction l={l} /></div>
+      </div>
+    </article>
+  )
+}
+
+export function LiveRow({ l, showDay }) {
+  const { course, person } = useStore()
+  const c = course(l.course)
+  return (
+    <div className="live-row">
+      <div className="when">{showDay && <span className="small">{dayName(l.start)}</span>}<b>{time(l.start)}</b><span className="mute small">{hours(l.min)}</span></div>
+      <div className="stack s" style={{ gap: 3 }}>
+        <div className="row" style={{ gap: 8 }}><h4>{l.title}</h4><LiveTags l={l} /></div>
+        <p className="mute small">{person(l.teacher)?.name}, for <Link to={`/courses/${c?.id}`}>{c?.title}</Link></p>
+      </div>
+      <div className="row"><LiveAction l={l} /></div>
+    </div>
+  )
+}
+
+export function LiveList({ items }) {
+  const days = {}
+  items.forEach((l) => (days[dayName(l.start)] ??= []).push(l))
+  return <div className="stack l">{Object.entries(days).map(([d, ls]) => <section key={d}><h3 style={{ marginBottom: 14 }}>{d}</h3><div className="card divide">{ls.map((l) => <LiveRow key={l.id} l={l} />)}</div></section>)}</div>
+}
+
+export const Question = ({ q, picked, onPick, show }) => (
+  <div className="opts">
+    {q.o.map((o, i) => (
+      <button key={o} type="button" className={`opt ${show ? (i === q.a ? 'right' : i === picked ? 'wrong' : '') : ''}`} aria-pressed={picked === i} disabled={show} onClick={() => onPick(i)}>
+        <em>{'ABCD'[i]}</em>{o}{show && i === q.a && <span className="sr"> (correct answer)</span>}{show && i === picked && i !== q.a && <span className="sr"> (your answer)</span>}
+      </button>
+    ))}
+  </div>
+)
+export const useForm = (init) => {
+  const [v, set] = useState(init)
+  return [v, (k) => ({ value: v[k], onChange: (e) => set((p) => ({ ...p, [k]: e.target.value })) }), set]
+}
+export const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
