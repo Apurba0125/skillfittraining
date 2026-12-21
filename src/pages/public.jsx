@@ -196,7 +196,7 @@ export function VerifyPage() {
 
 marked.use({ renderer: { heading({ tokens, depth, text }) { return `<h${depth} id="${slug(text)}">${this.parser.parseInline(tokens)}</h${depth}>` } } })
 const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-const manualHtml = marked.parse(manual.replaceAll('{{brand}}', BRAND.name).replaceAll('{{email}}', BRAND.email)).replaceAll('<table>', '<div class="tw"><table>').replaceAll('</table>', '</table></div>')
+const manualHtml = marked.parse(manual.replaceAll('{{brand}}', BRAND.name).replaceAll('{{email}}', BRAND.email).replaceAll('](/', `](${import.meta.env.BASE_URL}`)).replaceAll('<table>', '<div class="tw"><table>').replaceAll('</table>', '</table></div>')
 const manualToc = [...manual.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim())
 export function HelpPage() {
   useEffect(() => { const id = decodeURIComponent(location.hash.slice(1)); if (id) document.getElementById(id)?.scrollIntoView() }, [])

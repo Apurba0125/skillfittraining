@@ -2,6 +2,8 @@
 
 A React interface for an e-learning platform with student, teacher and administrator areas.
 
+Live demo: https://apurba0125.github.io/Pathshala/
+
 **This is a front end only.** Data lives in the browser (localStorage). Logins do not check passwords, payments are simulated and no email is sent. Add a server before real people use it.
 
 ## Run it
@@ -21,6 +23,7 @@ Open http://localhost:5173. On the log in page, choose Student, Teacher or Admin
 | `npm run build` | Creates the files to host, in `dist` |
 | `npm run preview` | Serves the build locally |
 | `npm run manual` | Retakes the manual's screenshots and rebuilds `docs/User manual.pdf` (needs Edge or Chrome) |
+| `npm run deploy` | Builds the app and publishes it to GitHub Pages |
 
 ## Where things are
 

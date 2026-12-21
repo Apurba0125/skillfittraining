@@ -72,7 +72,7 @@ export function HomePage() {
         <h2 className="reveal">From first lesson to certificate</h2><Plane light long />
         <div className="tour-in">
           <div className="steps">{TOUR.map((t) => <button key={t.id} type="button" aria-pressed={t === tour} onClick={() => setTour(t)}><t.icon size={24} aria-hidden /><span><b>{t.name}</b><span>{t.text}</span></span></button>)}</div>
-          <figure className="frame"><div aria-hidden><i /><i /><i /></div><img key={tour.id} className="fade" src={`/manual/${tour.id}.png`} alt={tour.alt} width="1280" height="800" loading="lazy" /></figure>
+          <figure className="frame"><div aria-hidden><i /><i /><i /></div><img key={tour.id} className="fade" src={`${import.meta.env.BASE_URL}manual/${tour.id}.png`} alt={tour.alt} width="1280" height="800" loading="lazy" /></figure>
         </div>
       </div></section>
 

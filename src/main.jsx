@@ -8,5 +8,5 @@ import App from './App'
 import { StoreProvider } from './store'
 
 createRoot(document.getElementById('root')).render(
-  <StrictMode><BrowserRouter><StoreProvider><App /></StoreProvider></BrowserRouter></StrictMode>,
+  <StrictMode><BrowserRouter basename={import.meta.env.BASE_URL}><StoreProvider><App /></StoreProvider></BrowserRouter></StrictMode>,
 )
