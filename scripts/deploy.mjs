@@ -23,7 +23,8 @@ if (!process.argv.includes('--dry')) {
   git(['add', '-A'], 'dist')
   git([...who, 'commit', '-q', '-m', `Publish ${git(['rev-parse', '--short', 'HEAD'])}`], 'dist')
   // the branch only ever holds the latest build, so it is replaced each time
-  git(['push', '-q', '--force', origin, 'gh-pages'], 'dist')
+  // sent in one piece: slow connections can time out when git splits the upload
+  git(['-c', 'http.postBuffer=52428800', 'push', '-q', '--force', origin, 'gh-pages'], 'dist')
   rmSync('dist/.git', { recursive: true, force: true })
   console.log(`Published. In a minute or two: https://${owner.toLowerCase()}.github.io/${repo}/`)
 }
