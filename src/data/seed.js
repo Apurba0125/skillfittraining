@@ -1,18 +1,12 @@
 import { COURSES, allLessons } from './courses'
+import { seedTests } from './tests'
 
 // Change the platform's name and contact details here; every page reads them.
 export const BRAND = {
   name: 'SkillFit Training',
   email: 'help@skillfittraining.test',
   phone: '555-0100',
-  platformShare: 0.3, // the part of each sale the platform keeps
 }
-
-export const PLANS = [
-  { id: 'free', name: 'Free', price: 0, per: '', points: ['Free courses', 'Preview lesson in every course', 'All practice tests', 'Open live classes'] },
-  { id: 'plus', name: 'Plus', price: 499, per: 'month', days: 30, points: ['Every course in the catalogue', 'All course live classes', 'Ask teachers your doubts', 'Certificates'] },
-  { id: 'plus-year', name: 'Plus yearly', price: 3999, per: 'year', days: 365, points: ['Everything in Plus', 'Costs ₹1,989 less than 12 monthly payments', 'One payment for the year'] },
-]
 
 const daysAgo = (d, h = 11) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, 0, 0, 0); return x.toISOString() }
 
@@ -34,11 +28,6 @@ const progress = (id, n, ago) => {
   const ls = allLessons(course(id)).map((l) => l.id)
   return { at: daysAgo(ago), done: ls.slice(0, n), last: ls[Math.min(n, ls.length - 1)], notes: {} }
 }
-const order = (n, uid, id, ago, method = 'UPI') => ({
-  id: `SF-${1000 + n}`, uid, at: daysAgo(ago), method, status: 'paid', coupon: '', total: course(id).price,
-  items: [{ type: 'course', id, title: course(id).title, amount: course(id).price }],
-})
-
 // Live classes are placed relative to today, so the timetable is never empty.
 export function seedLive() {
   const at = (day, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + day); d.setHours(h, m, 0, 0); return d.toISOString() }
@@ -57,10 +46,8 @@ export const seedState = () => ({
   uid: null,
   users: USERS,
   courses: COURSES,
-  cart: [],
-  coupon: '',
+  tests: seedTests(),
   saved: { u1: ['machine-learning', 'data-structures'] },
-  plans: {},
   reminders: { u1: ['lv3'] },
   live: [],
   cancelled: [],
@@ -79,13 +66,6 @@ export const seedState = () => ({
     { id: 'd2', uid: 'u1', course: 'database-systems', lesson: 'm0l1', text: 'When should a relationship become its own table?', at: daysAgo(6), answer: 'When it is many-to-many, or when the relationship has attributes of its own, such as the date a student joined a course.', answeredAt: daysAgo(5) },
     { id: 'd3', uid: 'u2', course: 'mechanics-jee', lesson: 'm1l2', text: 'Is the tension the same on both sides of a pulley that has mass?', at: daysAgo(2), answer: '' },
   ],
-  orders: [
-    order(1, 'u3', 'data-structures', 150), order(2, 'u2', 'maths-class-10', 128, 'Card'), order(3, 'u4', 'mechanics-jee', 119),
-    order(4, 'u2', 'react-interfaces', 96), order(5, 'u4', 'database-systems', 88, 'Net banking'), order(6, 'u3', 'machine-learning', 63),
-    order(7, 'u4', 'data-analysis', 58), order(8, 'u2', 'mechanics-jee', 40), order(9, 'u3', 'interview-english', 34, 'Card'),
-    order(10, 'u1', 'mechanics-jee', 21), order(11, 'u1', 'database-systems', 12), order(12, 'u4', 'machine-learning', 4),
-  ].reverse(),
-  coupons: [{ code: 'WELCOME10', pct: 10, active: true }, { code: 'EXAM25', pct: 25, active: false }],
   reviews: [],
   messages: [],
   inbox: [

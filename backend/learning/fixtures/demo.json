@@ -1,0 +1,1850 @@
+{
+ "departments": [
+  {
+   "slug": "school",
+   "name": "School",
+   "description": "Class 6 to 10",
+   "color": "#f2a71b",
+   "motif": "triangle"
+  },
+  {
+   "slug": "exams",
+   "name": "Entrance exams",
+   "description": "JEE and NEET",
+   "color": "#8c2340",
+   "motif": "pulley"
+  },
+  {
+   "slug": "university",
+   "name": "University",
+   "description": "B.Tech, BCA, B.Sc",
+   "color": "#17694d",
+   "motif": "tree"
+  },
+  {
+   "slug": "programming",
+   "name": "Programming",
+   "description": "Python, web, apps",
+   "color": "#0f7c86",
+   "motif": "code"
+  },
+  {
+   "slug": "data",
+   "name": "Data and AI",
+   "description": "Analysis to models",
+   "color": "#6a4bb0",
+   "motif": "bars"
+  },
+  {
+   "slug": "career",
+   "name": "Career skills",
+   "description": "Work and interviews",
+   "color": "#e8613c",
+   "motif": "speech"
+  }
+ ],
+ "users": [
+  {
+   "key": "u1",
+   "role": "student",
+   "name": "Riya Sen",
+   "email": "student@skillfittraining.test",
+   "title": "",
+   "bio": "",
+   "joined_days": -200
+  },
+  {
+   "key": "t1",
+   "role": "teacher",
+   "name": "Meera Nair",
+   "email": "teacher@skillfittraining.test",
+   "title": "Physics and computer science",
+   "bio": "Teaches mechanics and database systems with worked problems first and theory second.",
+   "joined_days": -186
+  },
+  {
+   "key": "a1",
+   "role": "admin",
+   "name": "Arvind Rao",
+   "email": "admin@skillfittraining.test",
+   "title": "",
+   "bio": "",
+   "joined_days": -172
+  },
+  {
+   "key": "t2",
+   "role": "teacher",
+   "name": "Sourav Dutta",
+   "email": "sourav@skillfittraining.test",
+   "title": "Mathematics and commerce",
+   "bio": "Teaches in Bengali and Hindi, and writes board-style practice sets.",
+   "joined_days": -158
+  },
+  {
+   "key": "t3",
+   "role": "teacher",
+   "name": "Nikhil Joshi",
+   "email": "nikhil@skillfittraining.test",
+   "title": "Programming",
+   "bio": "Builds a small working program in every lesson.",
+   "joined_days": -144
+  },
+  {
+   "key": "t4",
+   "role": "teacher",
+   "name": "Farah Khan",
+   "email": "farah@skillfittraining.test",
+   "title": "Biology and science",
+   "bio": "Explains science through diagrams and home experiments.",
+   "joined_days": -130
+  },
+  {
+   "key": "t5",
+   "role": "teacher",
+   "name": "Ananya Iyer",
+   "email": "ananya@skillfittraining.test",
+   "title": "Algorithms and machine learning",
+   "bio": "Shows the reasoning behind every algorithm before the code.",
+   "joined_days": -116
+  },
+  {
+   "key": "u2",
+   "role": "student",
+   "name": "Kabir Das",
+   "email": "kabir@skillfittraining.test",
+   "title": "",
+   "bio": "",
+   "joined_days": -102
+  },
+  {
+   "key": "u3",
+   "role": "student",
+   "name": "Ishita Roy",
+   "email": "ishita@skillfittraining.test",
+   "title": "",
+   "bio": "",
+   "joined_days": -88
+  },
+  {
+   "key": "u4",
+   "role": "student",
+   "name": "Dev Patel",
+   "email": "dev@skillfittraining.test",
+   "title": "",
+   "bio": "",
+   "joined_days": -74
+  }
+ ],
+ "courses": [
+  {
+   "slug": "mechanics-jee",
+   "title": "Mechanics for JEE",
+   "department": "exams",
+   "teacher": "t1",
+   "level": "Intermediate",
+   "language": "English",
+   "status": "published",
+   "blurb": "Motion, forces, energy and rotation, taught through free-body diagrams and past-paper style problems.",
+   "outcomes": [
+    "Draw a correct free-body diagram for any block, pulley or incline",
+    "Choose between force and energy methods quickly",
+    "Solve rotation problems using torque and angular momentum",
+    "Finish a 30-question mechanics paper on time"
+   ],
+   "needs": [
+    "Class 11 algebra and basic trigonometry"
+   ],
+   "color": "#8c2340",
+   "motif": "pulley",
+   "rating": 4.7,
+   "ratings": 812,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Motion",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "Position, velocity and graphs",
+       "minutes": 18,
+       "notes": "Key ideas\n• Position says where; displacement says how far and in which direction from the start.\n• Velocity is the slope of the position–time graph. Acceleration is the slope of the velocity–time graph.\n• The area under a velocity–time graph is the displacement.\n\nBefore the next lesson: sketch x–t and v–t graphs for a ball thrown straight up."
+      },
+      {
+       "key": "m0l1",
+       "title": "Uniform acceleration",
+       "minutes": 22,
+       "notes": "The three equations\n• v = u + at\n• s = ut + ½at²\n• v² = u² + 2as\n\nPick the equation that leaves out the quantity you were not given and do not need."
+      },
+      {
+       "key": "m0l2",
+       "title": "Projectile motion",
+       "minutes": 26,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "Newton's laws",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Free-body diagrams",
+       "minutes": 20,
+       "notes": "Drawing a free-body diagram\n1. Draw the body alone, as a dot or a box.\n2. Add only the forces acting on it: weight, normal, friction, tension, applied.\n3. Choose axes along the motion, then write ΣF = ma for each axis."
+      },
+      {
+       "key": "m1l1",
+       "title": "Friction and inclines",
+       "minutes": 24,
+       "notes": ""
+      },
+      {
+       "key": "m1l2",
+       "title": "Pulleys and constraints",
+       "minutes": 28,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "Energy and rotation",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "Work and kinetic energy",
+       "minutes": 21,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Collisions",
+       "minutes": 25,
+       "notes": ""
+      },
+      {
+       "key": "m2l2",
+       "title": "Torque and rolling",
+       "minutes": 31,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "cell-biology-neet",
+   "title": "Cell Biology for NEET",
+   "department": "exams",
+   "teacher": "t4",
+   "level": "Intermediate",
+   "language": "Hindi",
+   "status": "published",
+   "blurb": "Cell structure, division and biomolecules with labelled diagrams you can redraw in the exam.",
+   "outcomes": [
+    "Label and explain every organelle",
+    "Compare mitosis and meiosis stage by stage",
+    "Answer assertion-reason questions with confidence"
+   ],
+   "needs": [
+    "Class 10 science"
+   ],
+   "color": "#e8613c",
+   "motif": "cell",
+   "rating": 4.6,
+   "ratings": 640,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "The cell",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "Cell theory and cell types",
+       "minutes": 16,
+       "notes": ""
+      },
+      {
+       "key": "m0l1",
+       "title": "Membrane and transport",
+       "minutes": 23,
+       "notes": ""
+      },
+      {
+       "key": "m0l2",
+       "title": "Organelles and what they do",
+       "minutes": 27,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "Biomolecules",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Proteins and enzymes",
+       "minutes": 24,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Carbohydrates and lipids",
+       "minutes": 19,
+       "notes": ""
+      },
+      {
+       "key": "m1l2",
+       "title": "Nucleic acids",
+       "minutes": 22,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "Cell division",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "The cell cycle",
+       "minutes": 18,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Mitosis",
+       "minutes": 21,
+       "notes": ""
+      },
+      {
+       "key": "m2l2",
+       "title": "Meiosis",
+       "minutes": 26,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "maths-class-10",
+   "title": "Class 10 Mathematics",
+   "department": "school",
+   "teacher": "t2",
+   "level": "Beginner",
+   "language": "Bengali",
+   "status": "published",
+   "blurb": "The full year, chapter by chapter, with worked examples and board-style practice after each one.",
+   "outcomes": [
+    "Solve quadratic equations three ways",
+    "Use trigonometric ratios in height and distance problems",
+    "Write geometry proofs in clear steps"
+   ],
+   "needs": [
+    "Class 9 mathematics"
+   ],
+   "color": "#f2a71b",
+   "motif": "triangle",
+   "rating": 4.8,
+   "ratings": 1104,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Algebra",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "Real numbers",
+       "minutes": 17,
+       "notes": ""
+      },
+      {
+       "key": "m0l1",
+       "title": "Quadratic equations",
+       "minutes": 25,
+       "notes": ""
+      },
+      {
+       "key": "m0l2",
+       "title": "Arithmetic progressions",
+       "minutes": 21,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "Geometry",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Similar triangles",
+       "minutes": 24,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Circles and tangents",
+       "minutes": 22,
+       "notes": ""
+      },
+      {
+       "key": "m1l2",
+       "title": "Coordinate geometry",
+       "minutes": 20,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "Trigonometry and data",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "Trigonometric ratios",
+       "minutes": 23,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Heights and distances",
+       "minutes": 26,
+       "notes": ""
+      },
+      {
+       "key": "m2l2",
+       "title": "Probability",
+       "minutes": 18,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "science-class-9",
+   "title": "Class 9 Science",
+   "department": "school",
+   "teacher": "t4",
+   "level": "Beginner",
+   "language": "English",
+   "status": "published",
+   "blurb": "Matter, motion and living things, built around experiments you can do at home.",
+   "outcomes": [
+    "Explain changes of state using particles",
+    "Read distance-time graphs",
+    "Describe plant and animal tissues"
+   ],
+   "needs": [
+    "No prior study needed"
+   ],
+   "color": "#3f8fd9",
+   "motif": "flask",
+   "rating": 4.5,
+   "ratings": 388,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Matter",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "States of matter",
+       "minutes": 15,
+       "notes": ""
+      },
+      {
+       "key": "m0l1",
+       "title": "Mixtures and separation",
+       "minutes": 20,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "Motion",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Speed and velocity",
+       "minutes": 18,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Force and inertia",
+       "minutes": 22,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "Life",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "Cells",
+       "minutes": 19,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Tissues",
+       "minutes": 21,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "python-first-steps",
+   "title": "Python: First Steps",
+   "department": "programming",
+   "teacher": "t3",
+   "level": "Beginner",
+   "language": "English",
+   "status": "published",
+   "blurb": "Write your first programs, from variables to functions, with a small project at the end.",
+   "outcomes": [
+    "Write and run Python programs",
+    "Use lists, dictionaries and loops",
+    "Split a problem into functions",
+    "Build a marks calculator"
+   ],
+   "needs": [
+    "A computer; no programming experience"
+   ],
+   "color": "#0f7c86",
+   "motif": "code",
+   "rating": 4.7,
+   "ratings": 2210,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Getting started",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "Installing Python",
+       "minutes": 9,
+       "notes": "Install Python 3, then open a terminal and type python to start the interactive shell. Type exit() to leave it."
+      },
+      {
+       "key": "m0l1",
+       "title": "Variables and types",
+       "minutes": 16,
+       "notes": ""
+      },
+      {
+       "key": "m0l2",
+       "title": "Reading input",
+       "minutes": 12,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "Control flow",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "If and else",
+       "minutes": 15,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Loops",
+       "minutes": 21,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "Functions and project",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "Writing functions",
+       "minutes": 20,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Project: marks calculator",
+       "minutes": 32,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "react-interfaces",
+   "title": "Building Interfaces with React",
+   "department": "programming",
+   "teacher": "t3",
+   "level": "Intermediate",
+   "language": "English",
+   "status": "published",
+   "blurb": "Components, state and routing, finishing with a multi-page app you can deploy.",
+   "outcomes": [
+    "Break a design into components",
+    "Manage state without confusion",
+    "Add routing and forms",
+    "Deploy a finished app"
+   ],
+   "needs": [
+    "HTML, CSS and basic JavaScript"
+   ],
+   "color": "#3c4a5e",
+   "motif": "atom",
+   "rating": 4.6,
+   "ratings": 731,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Components",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "Thinking in components",
+       "minutes": 17,
+       "notes": ""
+      },
+      {
+       "key": "m0l1",
+       "title": "Props and lists",
+       "minutes": 22,
+       "notes": ""
+      },
+      {
+       "key": "m0l2",
+       "title": "Styling",
+       "minutes": 19,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "State",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "useState",
+       "minutes": 24,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Forms",
+       "minutes": 23,
+       "notes": ""
+      },
+      {
+       "key": "m1l2",
+       "title": "Effects",
+       "minutes": 27,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "A complete app",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "Routing",
+       "minutes": 25,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Sharing state",
+       "minutes": 28,
+       "notes": ""
+      },
+      {
+       "key": "m2l2",
+       "title": "Build and deploy",
+       "minutes": 18,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "database-systems",
+   "title": "Database Management Systems",
+   "department": "university",
+   "teacher": "t1",
+   "level": "Intermediate",
+   "language": "English",
+   "status": "published",
+   "blurb": "ER models, SQL, normal forms and transactions, matched to a semester syllabus.",
+   "outcomes": [
+    "Design a schema from a written requirement",
+    "Write joins and grouped queries",
+    "Normalise a table to BCNF",
+    "Explain isolation levels"
+   ],
+   "needs": [
+    "Basic programming"
+   ],
+   "color": "#17694d",
+   "motif": "cylinder",
+   "rating": 4.5,
+   "ratings": 496,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Design",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "Why databases",
+       "minutes": 14,
+       "notes": "Entities are the things you store (Student, Course). Relationships connect them (enrols in). Attributes describe either one.\n\nA many-to-many relationship becomes its own table in the relational model."
+      },
+      {
+       "key": "m0l1",
+       "title": "ER diagrams",
+       "minutes": 24,
+       "notes": ""
+      },
+      {
+       "key": "m0l2",
+       "title": "From ER to tables",
+       "minutes": 21,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "SQL",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Select and filter",
+       "minutes": 19,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Joins",
+       "minutes": 26,
+       "notes": ""
+      },
+      {
+       "key": "m1l2",
+       "title": "Grouping",
+       "minutes": 22,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "Theory",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "Normal forms",
+       "minutes": 30,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Transactions",
+       "minutes": 27,
+       "notes": ""
+      },
+      {
+       "key": "m2l2",
+       "title": "Indexing",
+       "minutes": 23,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "data-structures",
+   "title": "Data Structures and Algorithms",
+   "department": "university",
+   "teacher": "t5",
+   "level": "Advanced",
+   "language": "English",
+   "status": "published",
+   "blurb": "Arrays to graphs, with the reasoning behind every running time and plenty of traced examples.",
+   "outcomes": [
+    "Pick the right structure for a problem",
+    "Prove a running time",
+    "Trace tree and graph algorithms by hand",
+    "Use dynamic programming"
+   ],
+   "needs": [
+    "One programming language",
+    "Class 12 mathematics"
+   ],
+   "color": "#b98350",
+   "motif": "tree",
+   "rating": 4.8,
+   "ratings": 1390,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Linear structures",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "Arrays and complexity",
+       "minutes": 21,
+       "notes": ""
+      },
+      {
+       "key": "m0l1",
+       "title": "Linked lists",
+       "minutes": 24,
+       "notes": ""
+      },
+      {
+       "key": "m0l2",
+       "title": "Stacks and queues",
+       "minutes": 22,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "Trees and hashing",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Binary search trees",
+       "minutes": 28,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Heaps",
+       "minutes": 25,
+       "notes": ""
+      },
+      {
+       "key": "m1l2",
+       "title": "Hash tables",
+       "minutes": 23,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "Graphs and beyond",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "BFS and DFS",
+       "minutes": 29,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Shortest paths",
+       "minutes": 33,
+       "notes": ""
+      },
+      {
+       "key": "m2l2",
+       "title": "Dynamic programming",
+       "minutes": 36,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "data-analysis",
+   "title": "Data Analysis with Python and SQL",
+   "department": "data",
+   "teacher": "t5",
+   "level": "Beginner",
+   "language": "English",
+   "status": "published",
+   "blurb": "Clean a messy file, ask it questions and present the answer as a chart people understand.",
+   "outcomes": [
+    "Clean data with pandas",
+    "Query tables with SQL",
+    "Choose the right chart",
+    "Write a one-page finding"
+   ],
+   "needs": [
+    "Basic Python"
+   ],
+   "color": "#6a4bb0",
+   "motif": "bars",
+   "rating": 4.4,
+   "ratings": 422,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Data in hand",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "Loading files",
+       "minutes": 15,
+       "notes": ""
+      },
+      {
+       "key": "m0l1",
+       "title": "Cleaning",
+       "minutes": 26,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "Questions",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Filtering and grouping",
+       "minutes": 24,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "SQL for analysis",
+       "minutes": 28,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "Answers",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "Charts that explain",
+       "minutes": 22,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Project: exam results",
+       "minutes": 35,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "machine-learning",
+   "title": "Machine Learning Foundations",
+   "department": "data",
+   "teacher": "t5",
+   "level": "Advanced",
+   "language": "English",
+   "status": "published",
+   "blurb": "Regression, trees and neural networks, with the mathematics shown and every model tested honestly.",
+   "outcomes": [
+    "Train and evaluate models",
+    "Spot overfitting",
+    "Explain gradient descent",
+    "Compare models fairly"
+   ],
+   "needs": [
+    "Python",
+    "Linear algebra and probability"
+   ],
+   "color": "#0f7c86",
+   "motif": "scatter",
+   "rating": 4.7,
+   "ratings": 905,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Regression",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "What learning means",
+       "minutes": 18,
+       "notes": ""
+      },
+      {
+       "key": "m0l1",
+       "title": "Linear regression",
+       "minutes": 27,
+       "notes": ""
+      },
+      {
+       "key": "m0l2",
+       "title": "Gradient descent",
+       "minutes": 29,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "Classification",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Logistic regression",
+       "minutes": 25,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Decision trees",
+       "minutes": 24,
+       "notes": ""
+      },
+      {
+       "key": "m1l2",
+       "title": "Measuring results",
+       "minutes": 22,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "Neural networks",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "One neuron",
+       "minutes": 20,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Backpropagation",
+       "minutes": 34,
+       "notes": ""
+      },
+      {
+       "key": "m2l2",
+       "title": "Project: digit reader",
+       "minutes": 38,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "interview-english",
+   "title": "Spoken English for Interviews",
+   "department": "career",
+   "teacher": "t2",
+   "level": "Beginner",
+   "language": "Bengali",
+   "status": "published",
+   "blurb": "Practise the answers interviewers ask for, with speaking drills after every lesson.",
+   "outcomes": [
+    "Introduce yourself in one minute",
+    "Describe a project clearly",
+    "Handle questions you did not expect"
+   ],
+   "needs": [
+    "Basic reading in English"
+   ],
+   "color": "#e8613c",
+   "motif": "speech",
+   "rating": 4.3,
+   "ratings": 517,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Speaking clearly",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "Sounds and stress",
+       "minutes": 14,
+       "notes": ""
+      },
+      {
+       "key": "m0l1",
+       "title": "Introducing yourself",
+       "minutes": 18,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "The interview",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Describing your work",
+       "minutes": 22,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Difficult questions",
+       "minutes": 24,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "title": "Practice",
+     "lessons": [
+      {
+       "key": "m2l0",
+       "title": "Mock interview one",
+       "minutes": 28,
+       "notes": ""
+      },
+      {
+       "key": "m2l1",
+       "title": "Mock interview two",
+       "minutes": 28,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "financial-accounting",
+   "title": "Financial Accounting Basics",
+   "department": "career",
+   "teacher": "t2",
+   "level": "Beginner",
+   "language": "Hindi",
+   "status": "published",
+   "blurb": "Journal, ledger and final accounts for commerce students and small business owners.",
+   "outcomes": [
+    "Record any transaction in the journal",
+    "Prepare a trial balance",
+    "Read a balance sheet"
+   ],
+   "needs": [
+    "No prior study needed"
+   ],
+   "color": "#17694d",
+   "motif": "ledger",
+   "rating": 4.5,
+   "ratings": 275,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Recording",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "Debit and credit",
+       "minutes": 17,
+       "notes": ""
+      },
+      {
+       "key": "m0l1",
+       "title": "Journal entries",
+       "minutes": 23,
+       "notes": ""
+      },
+      {
+       "key": "m0l2",
+       "title": "Posting to the ledger",
+       "minutes": 21,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "Reporting",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Trial balance",
+       "minutes": 19,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Profit and loss",
+       "minutes": 25,
+       "notes": ""
+      },
+      {
+       "key": "m1l2",
+       "title": "Balance sheet",
+       "minutes": 24,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "operating-systems",
+   "title": "Operating Systems",
+   "department": "university",
+   "teacher": "t1",
+   "level": "Intermediate",
+   "language": "English",
+   "status": "review",
+   "blurb": "Processes, scheduling, memory and file systems, with small programs that show each idea.",
+   "outcomes": [
+    "Compare scheduling methods",
+    "Explain paging",
+    "Find and avoid a deadlock"
+   ],
+   "needs": [
+    "C or Python programming"
+   ],
+   "color": "#3c4a5e",
+   "motif": "code",
+   "rating": 0,
+   "ratings": 0,
+   "modules": [
+    {
+     "key": "m0",
+     "title": "Processes",
+     "lessons": [
+      {
+       "key": "m0l0",
+       "title": "What an OS does",
+       "minutes": 16,
+       "notes": ""
+      },
+      {
+       "key": "m0l1",
+       "title": "Process states",
+       "minutes": 20,
+       "notes": ""
+      },
+      {
+       "key": "m0l2",
+       "title": "Scheduling",
+       "minutes": 27,
+       "notes": ""
+      }
+     ]
+    },
+    {
+     "key": "m1",
+     "title": "Memory and files",
+     "lessons": [
+      {
+       "key": "m1l0",
+       "title": "Paging",
+       "minutes": 28,
+       "notes": ""
+      },
+      {
+       "key": "m1l1",
+       "title": "Deadlock",
+       "minutes": 25,
+       "notes": ""
+      },
+      {
+       "key": "m1l2",
+       "title": "File systems",
+       "minutes": 22,
+       "notes": ""
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "key": "mechanics",
+   "course": "mechanics-jee",
+   "week": 1,
+   "title": "Motion and forces",
+   "opens_days": -9,
+   "minutes": 12,
+   "right": 4,
+   "wrong": -1,
+   "questions": [
+    {
+     "q": "A body starts from rest and accelerates at 2 m/s². How far does it travel in 5 s?",
+     "o": [
+      "10 m",
+      "20 m",
+      "25 m",
+      "50 m"
+     ],
+     "a": 2,
+     "why": "s = ½at² = ½ × 2 × 25 = 25 m."
+    },
+    {
+     "q": "On level ground with no air resistance, which launch angle gives the greatest range?",
+     "o": [
+      "30°",
+      "45°",
+      "60°",
+      "90°"
+     ],
+     "a": 1,
+     "why": "Range is u² sin 2θ / g, which is greatest when 2θ = 90°."
+    },
+    {
+     "q": "What net force gives a 5 kg block an acceleration of 3 m/s²?",
+     "o": [
+      "0.6 N",
+      "1.7 N",
+      "8 N",
+      "15 N"
+     ],
+     "a": 3,
+     "why": "F = ma = 5 × 3 = 15 N."
+    },
+    {
+     "q": "In uniform circular motion, the work done by the centripetal force in one revolution is",
+     "o": [
+      "zero",
+      "2πrF",
+      "πr²F",
+      "mv²"
+     ],
+     "a": 0,
+     "why": "The force is always perpendicular to the displacement, so it does no work."
+    },
+    {
+     "q": "A block just begins to slide when an incline reaches 30°. The coefficient of static friction is about",
+     "o": [
+      "0.30",
+      "0.50",
+      "0.58",
+      "0.87"
+     ],
+     "a": 2,
+     "why": "At the point of sliding, μ = tan θ = tan 30° ≈ 0.577."
+    },
+    {
+     "q": "A spring with k = 200 N/m is compressed by 0.1 m. The energy stored is",
+     "o": [
+      "0.5 J",
+      "1 J",
+      "2 J",
+      "20 J"
+     ],
+     "a": 1,
+     "why": "U = ½kx² = ½ × 200 × 0.01 = 1 J."
+    }
+   ]
+  },
+  {
+   "key": "maths10",
+   "course": "maths-class-10",
+   "week": 1,
+   "title": "Quadratics and progressions",
+   "opens_days": -4,
+   "minutes": 10,
+   "right": 1,
+   "wrong": 0,
+   "questions": [
+    {
+     "q": "What is the discriminant of 2x² − 4x + 3 = 0?",
+     "o": [
+      "−8",
+      "8",
+      "40",
+      "−40"
+     ],
+     "a": 0,
+     "why": "b² − 4ac = 16 − 24 = −8, so there are no real roots."
+    },
+    {
+     "q": "What is the 10th term of 3, 7, 11, …?",
+     "o": [
+      "36",
+      "39",
+      "40",
+      "43"
+     ],
+     "a": 1,
+     "why": "a + 9d = 3 + 9 × 4 = 39."
+    },
+    {
+     "q": "tan 45° + cos 60° equals",
+     "o": [
+      "1",
+      "1.5",
+      "2",
+      "0.5"
+     ],
+     "a": 1,
+     "why": "tan 45° = 1 and cos 60° = 0.5."
+    },
+    {
+     "q": "The zeroes of x² − 5x + 6 are",
+     "o": [
+      "1 and 6",
+      "−2 and −3",
+      "2 and 3",
+      "−1 and 6"
+     ],
+     "a": 2,
+     "why": "x² − 5x + 6 = (x − 2)(x − 3)."
+    },
+    {
+     "q": "A fair die is rolled once. What is the probability of a prime number?",
+     "o": [
+      "1/6",
+      "1/3",
+      "1/2",
+      "2/3"
+     ],
+     "a": 2,
+     "why": "The primes are 2, 3 and 5: three of six outcomes."
+    },
+    {
+     "q": "The distance between (0, 0) and (6, 8) is",
+     "o": [
+      "7",
+      "10",
+      "14",
+      "48"
+     ],
+     "a": 1,
+     "why": "√(36 + 64) = √100 = 10."
+    }
+   ]
+  },
+  {
+   "key": "python",
+   "course": "python-first-steps",
+   "week": 1,
+   "title": "Python basics",
+   "opens_days": -40,
+   "minutes": 8,
+   "right": 1,
+   "wrong": 0,
+   "questions": [
+    {
+     "q": "In Python 3, what is the type of 3 / 2?",
+     "o": [
+      "int",
+      "float",
+      "str",
+      "Fraction"
+     ],
+     "a": 1,
+     "why": "The / operator always gives a float for integers: 1.5."
+    },
+    {
+     "q": "What does len({1, 2, 2, 3}) return?",
+     "o": [
+      "2",
+      "3",
+      "4",
+      "An error"
+     ],
+     "a": 1,
+     "why": "A set keeps one copy of each value: {1, 2, 3}."
+    },
+    {
+     "q": "Which of these can be changed after it is created?",
+     "o": [
+      "tuple",
+      "str",
+      "list",
+      "int"
+     ],
+     "a": 2,
+     "why": "Lists are mutable; the other three are not."
+    },
+    {
+     "q": "What is 'abc'[::-1]?",
+     "o": [
+      "'abc'",
+      "'cba'",
+      "'c'",
+      "'a'"
+     ],
+     "a": 1,
+     "why": "A step of −1 reads the string backwards."
+    },
+    {
+     "q": "What is list(range(2, 10, 3))?",
+     "o": [
+      "[2, 5, 8]",
+      "[2, 5, 8, 11]",
+      "[2, 3, 10]",
+      "[5, 8]"
+     ],
+     "a": 0,
+     "why": "Start at 2, add 3 each time and stop before 10."
+    },
+    {
+     "q": "When is a default argument value evaluated?",
+     "o": [
+      "Every time the function is called",
+      "Once, when the function is defined",
+      "Only when it is used",
+      "When the program ends"
+     ],
+     "a": 1,
+     "why": "This is why a list used as a default is shared between calls."
+    }
+   ]
+  },
+  {
+   "key": "dbms",
+   "course": "database-systems",
+   "week": 1,
+   "title": "Keys, joins and normal forms",
+   "opens_days": -2,
+   "minutes": 8,
+   "right": 2,
+   "wrong": -0.5,
+   "questions": [
+    {
+     "q": "Second normal form removes which dependency?",
+     "o": [
+      "Partial",
+      "Transitive",
+      "Multivalued",
+      "Join"
+     ],
+     "a": 0,
+     "why": "2NF requires every non-key attribute to depend on the whole key."
+    },
+    {
+     "q": "Which ACID property means a transaction happens fully or not at all?",
+     "o": [
+      "Consistency",
+      "Isolation",
+      "Atomicity",
+      "Durability"
+     ],
+     "a": 2,
+     "why": "An atomic transaction cannot be left half done."
+    },
+    {
+     "q": "Which clause filters groups after GROUP BY?",
+     "o": [
+      "WHERE",
+      "HAVING",
+      "ORDER BY",
+      "LIMIT"
+     ],
+     "a": 1,
+     "why": "WHERE filters rows before grouping; HAVING filters the groups."
+    },
+    {
+     "q": "A LEFT JOIN always keeps",
+     "o": [
+      "all rows of the left table",
+      "all rows of the right table",
+      "only matching rows",
+      "only rows without a match"
+     ],
+     "a": 0,
+     "why": "Where the right table has no match, its columns are NULL."
+    },
+    {
+     "q": "A foreign key refers to",
+     "o": [
+      "any column",
+      "a primary or unique key",
+      "an index only",
+      "a view"
+     ],
+     "a": 1,
+     "why": "The referenced columns must identify a row uniquely."
+    },
+    {
+     "q": "Why are B+ trees good for range queries?",
+     "o": [
+      "They are stored in memory",
+      "Their leaves are linked in order",
+      "They have only two levels",
+      "They store no keys"
+     ],
+     "a": 1,
+     "why": "After finding the first key, the database follows the linked leaves."
+    }
+   ]
+  },
+  {
+   "key": "mechanics-2",
+   "course": "mechanics-jee",
+   "week": 2,
+   "title": "Newton's laws",
+   "opens_days": 3,
+   "minutes": 8,
+   "right": 4,
+   "wrong": -1,
+   "questions": [
+    {
+     "q": "A 2 kg block rests on a table. The normal force on it is about",
+     "o": [
+      "2 N",
+      "9.8 N",
+      "19.6 N",
+      "0 N"
+     ],
+     "a": 2,
+     "why": "N = mg = 2 × 9.8 = 19.6 N."
+    },
+    {
+     "q": "Two blocks of 2 kg and 3 kg are pushed together by 10 N on a smooth floor. Their acceleration is",
+     "o": [
+      "2 m/s²",
+      "3.3 m/s²",
+      "5 m/s²",
+      "10 m/s²"
+     ],
+     "a": 0,
+     "why": "a = F / (m₁ + m₂) = 10 / 5 = 2 m/s²."
+    },
+    {
+     "q": "Which law explains the recoil of a gun?",
+     "o": [
+      "First law",
+      "Second law",
+      "Third law",
+      "Law of gravitation"
+     ],
+     "a": 2,
+     "why": "The bullet pushes back on the gun with an equal and opposite force."
+    },
+    {
+     "q": "A lift accelerates upwards. The reading on a weighing scale inside it is",
+     "o": [
+      "more than mg",
+      "less than mg",
+      "equal to mg",
+      "zero"
+     ],
+     "a": 0,
+     "why": "N − mg = ma, so N = m(g + a)."
+    }
+   ]
+  }
+ ],
+ "enrolments": [
+  {
+   "student": "u1",
+   "course": "mechanics-jee",
+   "enrolled_days": -21,
+   "done": [
+    "m0l0",
+    "m0l1",
+    "m0l2",
+    "m1l0"
+   ],
+   "last": "m1l1",
+   "completed_days": null,
+   "certificate": null
+  },
+  {
+   "student": "u1",
+   "course": "database-systems",
+   "enrolled_days": -12,
+   "done": [
+    "m0l0",
+    "m0l1"
+   ],
+   "last": "m0l2",
+   "completed_days": null,
+   "certificate": null
+  },
+  {
+   "student": "u1",
+   "course": "python-first-steps",
+   "enrolled_days": -70,
+   "done": [
+    "m0l0",
+    "m0l1",
+    "m0l2",
+    "m1l0",
+    "m1l1",
+    "m2l0",
+    "m2l1"
+   ],
+   "last": "m2l1",
+   "completed_days": -30,
+   "certificate": "SC-7F3A91"
+  },
+  {
+   "student": "u2",
+   "course": "mechanics-jee",
+   "enrolled_days": -40,
+   "done": [
+    "m0l0",
+    "m0l1",
+    "m0l2",
+    "m1l0",
+    "m1l1",
+    "m1l2"
+   ],
+   "last": "m2l0",
+   "completed_days": null,
+   "certificate": null
+  },
+  {
+   "student": "u3",
+   "course": "data-structures",
+   "enrolled_days": -25,
+   "done": [
+    "m0l0",
+    "m0l1",
+    "m0l2"
+   ],
+   "last": "m1l0",
+   "completed_days": null,
+   "certificate": null
+  }
+ ],
+ "attempts": [
+  {
+   "student": "u1",
+   "test": "python",
+   "answers": [
+    1,
+    1,
+    2,
+    1,
+    0,
+    0
+   ],
+   "seconds": 262,
+   "taken_days": -31
+  }
+ ],
+ "doubts": [
+  {
+   "student": "u1",
+   "course": "mechanics-jee",
+   "lesson": "m1l1",
+   "text": "Why does friction act up the slope when the block is at rest?",
+   "answer": "",
+   "asked_days": -1
+  },
+  {
+   "student": "u1",
+   "course": "database-systems",
+   "lesson": "m0l1",
+   "text": "When should a relationship become its own table?",
+   "answer": "When it is many-to-many, or when the relationship has attributes of its own, such as the date a student joined a course.",
+   "asked_days": -6
+  },
+  {
+   "student": "u2",
+   "course": "mechanics-jee",
+   "lesson": "m1l2",
+   "text": "Is the tension the same on both sides of a pulley that has mass?",
+   "answer": "",
+   "asked_days": -2
+  }
+ ],
+ "live": [
+  {
+   "course": "mechanics-jee",
+   "title": "Free-body diagrams: 10 problems",
+   "starts_in_minutes": -10,
+   "minutes": 90,
+   "open": false
+  },
+  {
+   "course": "maths-class-10",
+   "title": "Quadratic equations doubt session",
+   "starts_in_minutes": 1715,
+   "minutes": 60,
+   "open": true
+  },
+  {
+   "course": "database-systems",
+   "title": "SQL joins, live",
+   "starts_in_minutes": 1835,
+   "minutes": 60,
+   "open": false
+  },
+  {
+   "course": "python-first-steps",
+   "title": "Your first Python program",
+   "starts_in_minutes": 3215,
+   "minutes": 45,
+   "open": true
+  },
+  {
+   "course": "cell-biology-neet",
+   "title": "Meiosis in one hour",
+   "starts_in_minutes": 4565,
+   "minutes": 60,
+   "open": false
+  },
+  {
+   "course": "data-structures",
+   "title": "Shortest paths, traced by hand",
+   "starts_in_minutes": 6215,
+   "minutes": 75,
+   "open": false
+  },
+  {
+   "course": "machine-learning",
+   "title": "How to read a model score",
+   "starts_in_minutes": 7595,
+   "minutes": 60,
+   "open": true
+  }
+ ],
+ "notifications": [
+  {
+   "user": "u1",
+   "text": "Meera Nair answered your doubt in Database Management Systems.",
+   "link": "/student/doubts",
+   "read": false,
+   "days": -5
+  },
+  {
+   "user": "u1",
+   "text": "Your certificate for Python: First Steps is ready.",
+   "link": "/student/certificates",
+   "read": true,
+   "days": -30
+  },
+  {
+   "user": "t1",
+   "text": "Riya Sen asked a doubt in Mechanics for JEE.",
+   "link": "/teach/doubts",
+   "read": false,
+   "days": -1
+  },
+  {
+   "user": "a1",
+   "text": "Meera Nair sent Operating Systems for review.",
+   "link": "/admin/courses",
+   "read": false,
+   "days": -1
+  }
+ ]
+}

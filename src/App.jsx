@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout, Need, Shell } from './components/Layout'
 import { HomePage } from './pages/home'
 import * as P from './pages/public'
@@ -6,6 +6,11 @@ import * as A from './pages/account'
 import * as L from './pages/learn'
 import * as S from './pages/student'
 import * as T from './pages/staff'
+import * as Shop from './pages/shop'
+import * as Ad from './pages/admin'
+
+// Pages that moved (sign up became registration with codes)
+const GONE = [['plans', '/courses'], ['signup', '/register'], ['checkout', '/cart'], ['student/orders', '/student/purchases'], ['student/results', '/student/tests'], ['teach/earnings', '/teach'], ['admin/orders', '/admin/payments'], ['admin/coupons', '/admin']]
 
 // Every page and who may open it.
 export default function App() {
@@ -17,7 +22,6 @@ export default function App() {
         <Route path="courses/:id" element={<P.CoursePage />} />
         <Route path="live" element={<P.LivePage />} />
         <Route path="tests" element={<P.TestsPage />} />
-        <Route path="plans" element={<P.PlansPage />} />
         <Route path="teachers" element={<P.TeachersPage />} />
         <Route path="teachers/:id" element={<P.TeacherPage />} />
         <Route path="about" element={<P.AboutPage />} />
@@ -26,7 +30,8 @@ export default function App() {
         <Route path="help" element={<P.HelpPage />} />
         <Route path="terms" element={<P.TermsPage />} />
         <Route path="ui-kit" element={<P.UiKitPage />} />
-        <Route path="cart" element={<A.CartPage />} />
+        <Route path="cart" element={<Shop.CartPage />} />
+        <Route path="checkout/done" element={<Shop.CheckoutDonePage />} />
 
         <Route element={<Need />}>
           <Route path="live/:id" element={<L.LiveRoom />} />
@@ -35,7 +40,6 @@ export default function App() {
         </Route>
 
         <Route element={<Need role="student" />}>
-          <Route path="checkout" element={<A.CheckoutPage />} />
           <Route path="results/:id" element={<L.ResultPage />} />
           <Route path="certificate/:id" element={<L.CertificatePage />} />
         </Route>
@@ -44,11 +48,11 @@ export default function App() {
           <Route index element={<S.StudentHome />} />
           <Route path="courses" element={<S.MyCourses />} />
           <Route path="timetable" element={<S.Timetable />} />
-          <Route path="results" element={<S.Results />} />
+          <Route path="tests" element={<S.WeeklyTests />} />
           <Route path="doubts" element={<S.Doubts />} />
           <Route path="certificates" element={<S.Certificates />} />
           <Route path="saved" element={<S.Saved />} />
-          <Route path="orders" element={<S.Orders />} />
+          <Route path="purchases" element={<Shop.Purchases />} />
         </Route>
 
         <Route path="teach" element={<Shell role="teacher" />}>
@@ -58,23 +62,35 @@ export default function App() {
           <Route path="courses/:id" element={<T.CourseEditor />} />
           <Route path="live" element={<T.TeachLive />} />
           <Route path="doubts" element={<T.TeachDoubts />} />
-          <Route path="earnings" element={<T.Earnings />} />
+          <Route path="tests" element={<T.TeachTests />} />
+          <Route path="tests/new" element={<T.TestEditor />} />
+          <Route path="tests/:id" element={<T.TestEditor />} />
         </Route>
 
         <Route path="admin" element={<Shell role="admin" />}>
-          <Route index element={<T.AdminHome />} />
-          <Route path="users" element={<T.AdminUsers />} />
-          <Route path="courses" element={<T.AdminCourses />} />
-          <Route path="orders" element={<T.AdminOrders />} />
-          <Route path="coupons" element={<T.AdminCoupons />} />
-          <Route path="messages" element={<T.AdminMessages />} />
+          <Route index element={<Ad.AdminHome />} />
+          <Route path="departments" element={<Ad.AdminDepartments />} />
+          <Route path="courses" element={<Ad.AdminCourses />} />
+          <Route path="courses/new" element={<T.CourseEditor key="new" />} />
+          <Route path="courses/:id" element={<T.CourseEditor />} />
+          <Route path="tests" element={<T.TeachTests />} />
+          <Route path="tests/new" element={<T.TestEditor key="new" />} />
+          <Route path="tests/:id" element={<T.TestEditor />} />
+          <Route path="enrolments" element={<Ad.AdminEnrolments />} />
+          <Route path="payments" element={<Ad.AdminPayments />} />
+          <Route path="users" element={<Ad.AdminUsers />} />
+          <Route path="doubts" element={<T.TeachDoubts />} />
+          <Route path="live" element={<T.TeachLive />} />
+          <Route path="messages" element={<Ad.AdminMessages />} />
         </Route>
+        {GONE.map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
         <Route path="*" element={<P.NotFound />} />
       </Route>
 
       <Route element={<Layout bare />}>
         <Route path="login" element={<A.LoginPage />} />
-        <Route path="signup" element={<A.SignupPage />} />
+        <Route path="register" element={<A.RegisterPage />} />
+        <Route path="set-password" element={<A.SetPasswordPage />} />
         <Route path="forgot" element={<A.ForgotPage />} />
         <Route path="learn/:id" element={<L.LearnPage />} />
         <Route element={<Need role="student" />}><Route path="tests/:id" element={<L.TestPage />} /></Route>

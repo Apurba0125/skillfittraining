@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, BellRing, Heart } from 'lucide-react'
-import { hours, inr, liveStatus, time, useStore } from '../store'
-import { totalMin } from '../data/courses'
+import { day, hours, liveStatus, rupees, time, useStore } from '../store'
+import { allLessons, totalMin } from '../data/courses'
+import { isOpen, scoreTest } from '../data/tests'
 import { Badge, Btn, IconBtn, Stars } from './ui'
 import { Cover } from './Cover'
 import { Portrait } from './decor'
@@ -16,8 +17,6 @@ export function SaveBtn({ id, className = '' }) {
     onClick={() => { if (!user) return go(`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`); act.toggleSaved(id); act.toast(on ? 'Removed from saved' : 'Saved for later') }} />
 }
 
-export const Price = ({ c }) => <span className="price">{inr(c.price)}{c.mrp > c.price && <s><span className="sr">Usual price </span>{inr(c.mrp)}</s>}</span>
-
 export function CourseCard({ course: c }) {
   const { person } = useStore()
   return (
@@ -27,7 +26,7 @@ export function CourseCard({ course: c }) {
         <h3><Link to={`/courses/${c.id}`}>{c.title}</Link></h3>
         <div className="row small" style={{ gap: 9 }}><Portrait id={c.teacher} size={30} /><span>{person(c.teacher)?.name}</span></div>
         <div className="row small" style={{ gap: '2px 14px' }}><Stars value={c.rating} count={c.ratings} /><span className="mute">{hours(totalMin(c))}</span></div>
-        <div className="foot-row"><Price c={c} /><Badge tone="blue">{c.level}</Badge></div>
+        <div className="foot-row"><span className="strong card-price">{rupees(c.price)}</span><span className="small mute">{allLessons(c).length} lessons</span><Badge tone="blue">{c.level}</Badge></div>
       </div>
     </article>
   )
@@ -98,3 +97,16 @@ export const useForm = (init) => {
   return [v, (k) => ({ value: v[k], onChange: (e) => set((p) => ({ ...p, [k]: e.target.value })) }), set]
 }
 export const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
+
+/* What a person can do with a weekly test: log in, enrol, wait for it to open, take it, or read the result */
+export function TestAction({ t, size = 'sm' }) {
+  const { user, mine, attemptOf } = useStore()
+  const loc = useLocation(), a = user && attemptOf(t.id)
+  if (a) return <Btn size={size} kind="line" to={`/results/${a.id}`}>Score {Math.max(0, scoreTest(t, a.answers).pct)}%</Btn>
+  if (!isOpen(t)) return <Badge tone="gold">Opens {day(t.opens)}</Badge>
+  if (!user) return <Btn size={size} kind="line" to={`/login?next=${encodeURIComponent(loc.pathname)}`}>Log in to take it</Btn>
+  if (user.role !== 'student') return <Badge>For students</Badge>
+  if (!mine(t.course)) return <Btn size={size} kind="line" to={`/courses/${t.course}`}>Enrol to take it</Btn>
+  return <Btn size={size} to={`/tests/${t.id}`}>Start test</Btn>
+}
+export const TestFacts = ({ t }) => <>{t.questions.length} questions, {t.min} minutes, +{t.right} for a correct answer{t.wrong ? `, ${String(t.wrong).replace('-', '−')} for a wrong one` : ''}</>

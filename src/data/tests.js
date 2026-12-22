@@ -1,7 +1,8 @@
-// Each question: q (question), o (options), a (index of the right option), why (explanation)
-export const TESTS = [
+// Sample weekly tests. Teachers add their own from their dashboard.
+// Each question: q (question), o (four options), a (index of the right option), why (explanation).
+const SAMPLE = [
   {
-    id: 'mechanics', title: 'Mechanics mock test', cat: 'exams', course: 'mechanics-jee', min: 12, right: 4, wrong: -1,
+    id: 'mechanics', title: 'Motion and forces', course: 'mechanics-jee', week: 1, opens: -9, min: 12, right: 4, wrong: -1,
     questions: [
       { q: 'A body starts from rest and accelerates at 2 m/s². How far does it travel in 5 s?', o: ['10 m', '20 m', '25 m', '50 m'], a: 2, why: 's = ½at² = ½ × 2 × 25 = 25 m.' },
       { q: 'On level ground with no air resistance, which launch angle gives the greatest range?', o: ['30°', '45°', '60°', '90°'], a: 1, why: 'Range is u² sin 2θ / g, which is greatest when 2θ = 90°.' },
@@ -12,7 +13,7 @@ export const TESTS = [
     ],
   },
   {
-    id: 'maths10', title: 'Class 10 maths revision', cat: 'school', course: 'maths-class-10', min: 10, right: 1, wrong: 0,
+    id: 'maths10', title: 'Quadratics and progressions', course: 'maths-class-10', week: 1, opens: -4, min: 10, right: 1, wrong: 0,
     questions: [
       { q: 'What is the discriminant of 2x² − 4x + 3 = 0?', o: ['−8', '8', '40', '−40'], a: 0, why: 'b² − 4ac = 16 − 24 = −8, so there are no real roots.' },
       { q: 'What is the 10th term of 3, 7, 11, …?', o: ['36', '39', '40', '43'], a: 1, why: 'a + 9d = 3 + 9 × 4 = 39.' },
@@ -23,7 +24,7 @@ export const TESTS = [
     ],
   },
   {
-    id: 'python', title: 'Python basics check', cat: 'programming', course: 'python-first-steps', min: 8, right: 1, wrong: 0,
+    id: 'python', title: 'Python basics', course: 'python-first-steps', week: 1, opens: -40, min: 8, right: 1, wrong: 0,
     questions: [
       { q: 'In Python 3, what is the type of 3 / 2?', o: ['int', 'float', 'str', 'Fraction'], a: 1, why: 'The / operator always gives a float for integers: 1.5.' },
       { q: 'What does len({1, 2, 2, 3}) return?', o: ['2', '3', '4', 'An error'], a: 1, why: 'A set keeps one copy of each value: {1, 2, 3}.' },
@@ -34,7 +35,7 @@ export const TESTS = [
     ],
   },
   {
-    id: 'dbms', title: 'DBMS semester quiz', cat: 'university', course: 'database-systems', min: 8, right: 2, wrong: -0.5,
+    id: 'dbms', title: 'Keys, joins and normal forms', course: 'database-systems', week: 1, opens: -2, min: 8, right: 2, wrong: -0.5,
     questions: [
       { q: 'Second normal form removes which dependency?', o: ['Partial', 'Transitive', 'Multivalued', 'Join'], a: 0, why: '2NF requires every non-key attribute to depend on the whole key.' },
       { q: 'Which ACID property means a transaction happens fully or not at all?', o: ['Consistency', 'Isolation', 'Atomicity', 'Durability'], a: 2, why: 'An atomic transaction cannot be left half done.' },
@@ -44,7 +45,23 @@ export const TESTS = [
       { q: 'Why are B+ trees good for range queries?', o: ['They are stored in memory', 'Their leaves are linked in order', 'They have only two levels', 'They store no keys'], a: 1, why: 'After finding the first key, the database follows the linked leaves.' },
     ],
   },
+  {
+    id: 'mechanics-2', title: "Newton's laws", course: 'mechanics-jee', week: 2, opens: 3, min: 8, right: 4, wrong: -1,
+    questions: [
+      { q: 'A 2 kg block rests on a table. The normal force on it is about', o: ['2 N', '9.8 N', '19.6 N', '0 N'], a: 2, why: 'N = mg = 2 × 9.8 = 19.6 N.' },
+      { q: 'Two blocks of 2 kg and 3 kg are pushed together by 10 N on a smooth floor. Their acceleration is', o: ['2 m/s²', '3.3 m/s²', '5 m/s²', '10 m/s²'], a: 0, why: 'a = F / (m₁ + m₂) = 10 / 5 = 2 m/s².' },
+      { q: 'Which law explains the recoil of a gun?', o: ['First law', 'Second law', 'Third law', 'Law of gravitation'], a: 2, why: 'The bullet pushes back on the gun with an equal and opposite force.' },
+      { q: 'A lift accelerates upwards. The reading on a weighing scale inside it is', o: ['more than mg', 'less than mg', 'equal to mg', 'zero'], a: 0, why: 'N − mg = ma, so N = m(g + a).' },
+    ],
+  },
 ]
+
+// Opening dates are placed relative to today, so the sample always has open and upcoming tests
+export const seedTests = () => SAMPLE.map(({ opens, ...t }) => {
+  const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + opens)
+  return { ...t, opens: d.toISOString(), published: true }
+})
+export const isOpen = (t) => t.published && new Date(t.opens) <= new Date()
 
 export function scoreTest(test, answers) {
   let right = 0, wrong = 0

@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "manual": "node scripts/make-manual.mjs",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "export-demo": "node scripts/export-demo.mjs",
+    "api": "cd backend && .venv\\Scripts\\python manage.py runserver 8000"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.1",

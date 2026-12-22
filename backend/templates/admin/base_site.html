@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrahead %}{{ block.super }}
+<link rel="icon" href="{% static 'learning/mark.svg' %}" type="image/svg+xml">
+<style>
+  /* SkillFit colours from the logo: navy #293f4b, sage #68847d, gold #bca377 */
+  :root, html[data-theme] { --primary: #293f4b; --secondary: #68847d; --header-color: #f3efe4; --header-branding-color: #fff; --header-link-color: #fff; --breadcrumbs-bg: #3d5a54; --button-bg: #293f4b; --button-hover-bg: #1d3039; --default-button-bg: #68847d; --default-button-hover-bg: #557069; }
+  html[data-theme="light"] { --link-fg: #2c5d6e; --link-hover-color: #1d3d48; --selected-row: #f4efe1; }
+  @media (prefers-color-scheme: light) { html:not([data-theme="dark"]) { --link-fg: #2c5d6e; --link-hover-color: #1d3d48; --selected-row: #f4efe1; } }
+  #header { background: #293f4b; }
+  #site-name a, #site-name a:link, #site-name a:visited { color: #fff; }
+  #site-name a { display: inline-flex; align-items: center; gap: 12px; }
+  #site-name img { width: 40px; height: 40px; padding: 5px; background: #fffefb; border-radius: 9px; }
+  #site-name .words { display: flex; flex-direction: column; line-height: 1; }
+  #site-name .words b { font: 600 21px/1 Georgia, 'Times New Roman', serif; letter-spacing: .05em; }
+  #site-name .words small { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: #bca377; margin-top: 4px; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}"><img src="{% static 'learning/mark.svg' %}" alt=""><span class="words"><b>SKILL FIT</b><small>Training Academy · Admin</small></span></a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

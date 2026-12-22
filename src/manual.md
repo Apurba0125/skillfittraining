@@ -2,7 +2,17 @@
 
 This manual covers every screen for the three kinds of account: student, teacher and administrator. Read the first two sections, then go to the part for your account.
 
-> This is a demo version. It takes no real payments, sends no emails and keeps its data only in the browser you are using. The people, courses, ratings and prices are samples.
+How it works, in short:
+
+1. A student opens the website and browses the courses.
+2. They register with their email address and mobile number. A one-time code is sent to each, to prove they are theirs.
+3. They add courses to the cart and pay on the HDFC Bank payment page.
+4. Their account is created, and an email arrives with their **user ID**, registered mobile number and password.
+5. They log in, choose their own password, and every lesson of the course opens.
+
+Teachers do not register on the website. The administrator adds each teacher from the admin pages, and the teacher receives their login details by email.
+
+> In the demo, the people, courses, prices and ratings are samples. Until the bank and SMS keys are set up, a test page stands in for the bank and codes are shown on screen.
 
 ## Getting started
 
@@ -12,66 +22,90 @@ The bar at the top is on every page. On a phone, tap the menu button at the top 
 
 | Menu item | What it opens |
 | --- | --- |
-| Courses | All subjects and the full course list |
+| Courses | All departments and the full course list |
 | Live classes | The timetable of upcoming classes |
-| Tests | Timed practice tests |
-| Plans | Free, Plus and Plus yearly |
+| Weekly tests | The weekly tests of every course |
 | Teachers | A page about each teacher |
-| Search | Finds courses by title, subject or teacher |
-| Bag | Your cart |
+| About | About the platform |
+| Search | Finds courses by title, department or teacher |
+| Cart | The courses you are about to buy |
 | Bell | Your notifications |
 | Your initials | Dashboard, profile, this manual and log out |
 
-## Accounts and logging in
-
-![Log in page](/manual/login.png)
-
-### Create an account
-
-1. Choose **Sign up** at the top right.
-2. Choose **Learn** for a student account or **Teach** for a teacher account.
-3. Enter your full name. Students should write it as it must appear on certificates.
-4. Enter your email and a password of at least 8 characters.
-5. Choose **Create account**. Your dashboard opens.
-
-### Try a sample account
-
-On the log in page, choose **Student**, **Teacher** or **Admin** under “Try the demo”. No password is needed.
-
-### Change your details
-
-Open the menu under your initials and choose **Profile**. Teachers can also edit the description on their public page.
-
-## Students: find a course
+## Students: find and buy a course
 
 ![Course list](/manual/courses.png)
 
-1. Choose **Courses**, then a subject, or type in the search box.
-2. Narrow the list by subject, level, language or price.
-3. Use **Sort by** to order it by popularity, rating, date or price.
-4. Choose a course to see its lessons, teacher and price.
-5. Choose the heart to keep a course under **Saved** in your dashboard.
+1. Choose **Courses**, then a department, or type in the search box.
+2. Narrow the list by department, level or language, and sort it by popularity, rating or date.
+3. Every course shows its price. Choose one to see its lessons, weekly tests and teacher.
 
 ![Course page](/manual/course.png)
 
-Lessons marked **Preview** are free to open before you enrol.
+4. Choose **Buy now** to go straight to your cart, or **Add to cart** to keep browsing and buy several courses in one payment.
 
-## Students: enrol and pay
+You pay once for a course and it stays in your account. If the administrator has made a course free, it shows **Free** and an **Enrol for free** button instead.
 
-| Course type | What to do |
+### The cart
+
+![Cart](/manual/cart.png)
+
+The cart lists each course and the total. Choose the bin to remove a course.
+
+- **New here?** Choose **Register to pay** (see the next section), then come back to pay.
+- **Have an account?** Choose **Log in**. The cart keeps your courses.
+
+## Students: register
+
+![Register](/manual/register.png)
+
+1. Choose **Register** at the top right, or **Register to pay** in the cart.
+2. **Your email:** enter it and choose **Send code**. Type the 6-digit code from the email and choose **Verify**.
+3. **Your mobile number:** enter your 10-digit number and choose **Send code**. Type the code from the text message and choose **Verify**.
+4. **Your name:** write it as it should appear on your certificates, then choose **Continue to courses**.
+
+Codes work for 10 minutes. If one does not arrive, check the spam folder or choose **Send a new code** after a minute. After 5 wrong tries, ask for a new code.
+
+An email address or mobile number can belong to only one account. If yours already has one, log in instead.
+
+## Students: pay
+
+1. Open your cart and check the total, and who is paying.
+2. Choose **Pay**. The HDFC Bank payment page opens.
+3. Pay with UPI, a card or net banking. {{brand}} never sees your card or bank details.
+4. You come back to {{brand}}:
+   - **Payment received:** the courses are yours. A new student is asked to check their email for the login details.
+   - **Waiting for the bank:** the bank has not confirmed yet. The page checks again by itself, and you get an email once it is confirmed.
+   - **The payment did not go through:** no course opens. Choose **Try again**. If money left your account, the bank returns it.
+
+Your payments, with their order numbers, are under **Purchases** in your dashboard.
+
+## Students: your first log in
+
+![Log in page](/manual/login.png)
+
+After your first payment you receive an email with:
+
+| Detail | Example |
 | --- | --- |
-| Free | Choose **Enrol for free** |
-| Paid, without a plan | Choose **Buy now**, or **Add to cart** to buy several together |
-| Paid, with Plus active | Choose **Enrol with Plus** |
+| User ID | SF123456 |
+| Registered mobile number | 98765 43210 |
+| Email | you@example.com |
+| Password | skill@2026 |
 
-To pay for what is in your cart:
+1. Choose **Log in**. Enter your user ID, email or mobile number (any of them works) and the password from the email.
+2. You are asked to **choose your own password**. Nothing else opens until you do. It must have at least 8 characters, must not be a common password and must not be the one from the email.
+3. Your dashboard opens, with your courses under **My courses**.
 
-1. Open the cart.
-2. If you have a coupon, enter the code and choose **Apply**. The demo code is `WELCOME10`.
-3. Choose **Go to checkout** and pick UPI, card or net banking.
-4. Choose **Pay**. Your course opens from the next screen, and the receipt is under **Orders**.
+To buy more courses later, log in first. They are added to the same account.
 
-To ask for a refund, open **Orders**, choose **Contact support** and give the order number. A refund removes access to what you bought, along with your progress in it.
+### Change your password or details
+
+Open the menu under your initials and choose **Profile**. You can change your name and your password. Your email and mobile number were verified, so to change them, ask an administrator from the **Contact** page.
+
+### Forgot your password
+
+Choose **Forgot your password?** and write to us from the **Contact** page with your user ID, email or mobile number. An administrator resets it; you get an email with a new password and choose your own when you log in.
 
 ## Students: study a lesson
 
@@ -79,8 +113,9 @@ To ask for a refund, open **Orders**, choose **Contact support** and give the or
 
 1. Open **My courses** and choose **Continue**. You return to the lesson you last opened.
 2. Press play. You can move along the bar or change the speed.
-3. Write in **My notes**. Notes save as you type, and only you can see them.
-4. Choose **Complete and continue** to record the lesson and open the next one.
+3. Read **Lesson notes** under the video. If the teacher attached a file, such as a PDF, choose **Download** to keep it.
+4. Write your own notes in **My notes**. They save as you type, and only you can see them.
+5. Choose **Complete and continue** to record the lesson and open the next one.
 
 A green tick in the course content list marks a completed lesson. To undo it, choose **Completed**.
 
@@ -94,19 +129,22 @@ A green tick in the course content list marks a completed lesson. To undo it, ch
 
 ![Live classes](/manual/live.png)
 
-- Classes marked **Open to all** need only an account. The others are for students of that course.
+- Classes marked **Open to all** are for every logged-in student. The others are for students of that course.
 - Choose **Add to timetable** to keep a class on your **Timetable**. Classes for your courses are added for you.
 - Choose **Join class** when it shows **Live now**.
 - In the room, write in the class chat or choose **Raise hand**. Choose **Leave class** when you finish.
 
-## Students: practice tests
+## Students: weekly tests
 
 ![Test page](/manual/test.png)
 
-1. Open **Tests** and choose **Start test**. Read the marking rules, then start.
-2. Choose an answer. Use the numbers on the right to move between questions.
-3. Choose **Flag for later** to mark a question you want to check again.
-4. Choose **Submit test**, then confirm.
+Each week your teacher can set a short timed test for the course. You are notified when a new one is published, and the number beside **Weekly tests** in your dashboard shows how many are waiting.
+
+1. Open **Weekly tests** in your dashboard. **To take** lists the tests that are open now; **Coming up** shows when the next ones open.
+2. Choose **Start test**. Read the marking rules, then start.
+3. Choose an answer. Use the numbers on the right to move between questions.
+4. Choose **Flag for later** to mark a question you want to check again.
+5. Choose **Submit test**, then confirm.
 
 | Number colour | Meaning |
 | --- | --- |
@@ -114,9 +152,7 @@ A green tick in the course content list marks a completed lesson. To undo it, ch
 | Green | Answered |
 | Yellow | Flagged |
 
-The timer keeps running if you leave the page, and the test submits itself when time runs out while it is open. If you return after the time has ended, it is submitted then.
-
-Your score appears at once, with the reason for each answer. Past scores are under **Test results**.
+The timer keeps running if you leave the page, and the test is submitted when time runs out. Each weekly test can be taken once, so check your answers before you submit. Your score appears at once, with the reason for each answer. Scores are under **Taken** in **Weekly tests**.
 
 ## Students: certificates
 
@@ -126,32 +162,53 @@ Your score appears at once, with the reason for each answer. Past scores are und
 2. Open **Certificates** in your dashboard and choose **Open**.
 3. Choose **Print or save as PDF**.
 
-Anyone can check a certificate: choose **Verify a certificate** at the bottom of any page and enter its ID. In this demo, that works only in the browser where the certificate was earned.
+Anyone can check a certificate: choose **Verify a certificate** at the bottom of any page and enter its ID.
+
+## Teachers: your account
+
+The administrator creates your account. You receive an email with your user ID and a password. Log in with your user ID, email or mobile number, then choose your own password. To teach with us, write from the **Contact** page and choose the topic **Teaching**.
 
 ## Teachers: build a course
 
 ![Teacher dashboard](/manual/teacher.png)
 
 1. Open **My courses** and choose **New course**.
-2. Enter the title, description, subject, level, language and price. A price of 0 makes the course free.
+2. Enter the title, description, department, level and language.
 3. List what students will learn, one point per line.
-4. Pick a cover colour and drawing.
-5. Add modules and lessons. Each lesson needs a title and a length in minutes. A video link is optional and must lead directly to a video file, such as an .mp4.
-6. Tick **Free preview** on at least one lesson so students can try the course.
-7. Choose **Send for review**, or **Save draft** to finish later.
+4. Pick a cover colour and drawing, or upload your own **Cover picture** (PNG, JPG or WebP, up to 5 MB; wide pictures such as 1600 × 1000 fit best). A picture is shown instead of the colour and drawing; choose **Remove** to go back to them.
+5. Add modules and lessons. Each lesson needs a title and a length in minutes.
+6. Give each lesson its video: upload a file (MP4 or WebM, up to 500 MB), or paste a YouTube, Vimeo or direct video link.
+7. Write the lesson notes, and attach a notes file if you have one, such as a PDF or slides (up to 50 MB). Students read the notes under the video and can download the file.
+8. Choose **Send for review**, or **Save draft** to finish later.
 
 ![Course editor](/manual/editor.png)
 
+The administrator sets the course price and publishes it.
+
 | Status | Meaning |
 | --- | --- |
-| Draft | Only you can see it |
+| Draft | Only you and the administrators can see it |
 | In review | An administrator is checking it |
-| Published | Students can find it and enrol |
-| Unpublished | Removed from the catalogue; enrolled students keep access |
+| Published | Students can find it and buy it |
+| Unpublished | Removed from the catalogue; students who bought it keep access |
 
 If a course is returned, the reason appears under its title in **My courses**. Changes to a published course appear to students as soon as you save.
 
-## Teachers: live classes, doubts and earnings
+## Teachers: weekly tests
+
+![Weekly test editor](/manual/test-editor.png)
+
+1. Open **Weekly tests** and choose **New weekly test**.
+2. Choose the course, the week number and the day the test opens.
+3. Set the time allowed and the marks for a right and a wrong answer. A negative mark for a wrong answer gives negative marking.
+4. Add questions. Write each one with four options, select the circle beside the right option, and add an explanation if you wish.
+5. Choose **Publish to students**, or **Save draft** to finish later.
+
+Students of the course are notified when you publish a test, and they can take it from the opening day. Each course can have one test per week, and each student takes it once.
+
+The list shows how many students have taken each test and their average. Choose **Results** to see each student’s score. Once a student has taken a test, its questions, time and marks are locked so that every score stays fair; the title, week and opening day can still change.
+
+## Teachers: live classes and doubts
 
 ### Schedule a live class
 
@@ -167,48 +224,109 @@ To call off a class, choose **Cancel class** below it. Students of the course ar
 
 Open **Doubts**, write your answer and choose **Send answer**. The number beside **Doubts** shows how many are waiting.
 
-### Check earnings
+## Administrators: managing the platform
 
-**Earnings** shows each sale and your share of it. Refunded orders and Plus plan income are not included.
+![Administrator overview](/manual/admin.png)
 
-## Administrators
+Administrators manage everything from the admin pages inside the website. Log in with an administrator account and you arrive at the **Overview**. It shows the money received this month, students, teachers, departments, published courses, enrolments, doubts waiting and open messages, then what needs attention: payments that need checking and courses waiting for review.
 
-![Administrator dashboard](/manual/admin.png)
+The menu on the left opens each part. A number beside an item shows how many are waiting.
 
 | Page | What you can do |
 | --- | --- |
-| Overview | See totals, sales by month and courses waiting for review |
-| Users | Search, change a role, suspend or restore an account |
-| Courses | Publish, return or unpublish a course |
-| Orders | See every order and refund one |
-| Coupons | Create a code, or turn one on or off |
-| Messages | Read and close messages from the contact page |
+| Departments | Add, rename or delete departments, and see how many courses and teachers each has |
+| Courses | Create, edit, price, publish, return, unpublish or delete any course, and choose its department and teacher |
+| Weekly tests | Write, schedule, publish or unpublish tests for any course, see results and allow a retake |
+| Enrolments | Enrol a student in a course without payment, see each student’s progress, or remove an enrolment |
+| Payments | Every payment and its bank status; ask the bank again, resend the email, or open the courses of a payment that needed checking |
+| Users and teachers | Add teachers and administrators, edit details, reset passwords, suspend or restore accounts |
+| Doubts | Answer any student’s question |
+| Live classes | Schedule a class for any published course, or cancel one |
+| Messages | Read messages from the contact page, reply by email and mark them as done |
 
-### Review a course
+### Departments
 
-1. Open **Courses**. Those waiting are at the top.
-2. Choose the title to read the full course page.
-3. Choose **Publish**, or choose **Return** and write what needs to change. The teacher sees your reason.
+Open **Departments** and choose **Add department**. Enter the name, a short line shown under it (such as “Class 6 to 10”), a colour and a drawing, then choose **Add department**. Use the pencil to rename one. A department can be deleted only when it has no courses: move its courses to another department first (open each course and change its department), or delete them.
 
-### Refund an order
+### Courses and prices
 
-1. Open **Orders** and choose **Refund** beside the order.
-2. Read the warning, then confirm. The student loses access to the items at once. This cannot be undone.
+![Courses and prices](/manual/admin-courses.png)
 
-### Suspend an account
+Open **Courses**. The buttons at the top show the courses in each status, and you can search by course or teacher, or choose a department.
 
-Open **Users** and choose **Suspend**. The person can no longer log in. Choose **Restore** to let them back in.
+- **Set a price:** choose the price in the **Price** column, type the new price in rupees and choose **Save price**. A price of 0 makes the course free. Students who already paid keep their access.
+- **Review a teacher’s course:** choose **In review**, read the course with **Edit** or from the course page, then choose **Publish**, or **Return** to send it back to the teacher as a draft with a note saying what to change.
+- **Take a course off the catalogue:** choose **Unpublish** and write a note for the teacher. Students already enrolled keep their access.
+- **Create a course yourself:** choose **New course**. Fill in the title, department, the **Teacher** it belongs to, the **Price** and the **Status**, then the modules and lessons with videos and notes, and choose **Create course**.
+- **Delete a course:** choose the bin. Its lessons, files, tests and enrolments are deleted with it; payment records are kept. To stop new students without affecting enrolled ones, unpublish it instead.
+
+The teacher is told by a notification each time a course is published, returned or unpublished.
+
+### Weekly tests
+
+Open **Weekly tests** to see the tests of every course. Choose **New weekly test** or **Edit** to use the same test editor as teachers. **Unpublish** takes a test back to a draft. Under **Results**, **Allow a retake** deletes a student’s result so they can take that test again; they are told.
+
+### Enrolments
+
+Open **Enrolments** to see who is enrolled in which course, their progress and certificate, and how they got access (the payment, or added by an administrator). To give a student a course without an online payment, for example after a payment at the office, choose **Enrol a student**, type their user ID, email or mobile number, choose the course and choose **Enrol student**. The bin removes an enrolment with the student’s progress.
+
+### Add a teacher
+
+![Add a teacher](/manual/admin-teacher.png)
+
+1. Open **Users and teachers** and choose **Add a teacher or administrator**.
+2. Enter the name, email and mobile number, choose the role **Teacher** and their department. You can also add what they teach and a short description for their public page.
+3. Choose **Add and email login details**. The teacher is emailed their user ID and the default password, **skill@2026**, and must choose their own password when they first log in.
+
+Administrators are added the same way with the role **Administrator**.
+
+### Payments
+
+Open **Payments**. The top shows the money received this month and in all, payments waiting for the bank and payments that need checking. Each payment shows the order number, buyer, courses, amount and status:
+
+| Status | Meaning |
+| --- | --- |
+| Started | The student opened checkout but did not reach the bank |
+| Waiting for the bank | The bank has not confirmed yet |
+| Paid | Confirmed by the bank. The courses are open |
+| Failed | The bank refused it. Nothing opened |
+| Needs checking | The bank says paid, but the amount or order did not match. Check it with HDFC Bank |
+
+Choose **Details** to see the bank status, payment method and transaction ID, and to:
+
+- **Ask the bank again** for a payment still waiting.
+- **Send the email again** if a student did not receive their login details or receipt.
+- **Open the courses** of a payment marked **Needs checking**, after you have confirmed with the bank that the full amount was received.
+
+Payments cannot be edited or deleted, so the record of every payment stays complete.
+
+### Reset a password or suspend an account
+
+Open **Users and teachers** and find the person (search by name, email, mobile number or user ID).
+
+- **Reset password** sets their password to **skill@2026** and emails it. They must choose their own when they log in.
+- **Suspend** stops them logging in; their courses, progress and payments are kept. **Restore** lets them back in.
+- **Edit** changes their name, email, mobile number, role, department and public profile.
+
+### Super administrators and the Django admin panel
+
+A **super administrator** is an administrator who can also open the technical **Django admin panel** (the website address followed by **/manage/**). It has every table, including lessons, uploaded files, reviews and notifications. Only super administrators see the **Django admin panel** link at the bottom of the menu; other administrators who open **/manage/** are taken back to the admin pages.
+
+Only a super administrator can make another administrator a super administrator (**Edit**, then tick **Super administrator**), or change a super administrator’s account. The first super administrator is created on the server with `python manage.py createsuperuser`.
 
 ## Problems and answers
 
 | Problem | What to do |
 | --- | --- |
-| “No account uses this email” | Check the spelling, or create an account |
+| The code does not arrive | Wait a minute, check spam, then choose **Send a new code** |
+| “An account already uses this email” | Log in instead, then buy the course |
+| “No account uses this email, mobile number or user ID” | Check it against the email we sent after your first payment |
 | “This account is suspended” | Contact support |
-| A lesson shows a lock | Enrol in the course, or open a lesson marked Preview |
+| I paid but no email came | Check spam. The administrator can choose **Send the email again** in the payment’s details |
+| The payment page says waiting | Leave it open or come back later; the course opens once the bank confirms |
+| A lesson shows a lock | Buy the course from its page |
+| A weekly test will not start | Check its opening day under **Coming up**. Each test can be taken once |
 | “This page is for teachers” (or students, or admins) | Log in with the right kind of account |
-| A coupon is refused | Check the code. It may have been turned off |
 | No certificate appears | Check that every lesson has a green tick |
-| My data is missing | The demo keeps data in one browser. Use the same browser, and do not clear its site data |
 
 For anything else, use the **Contact** page or write to {{email}}.

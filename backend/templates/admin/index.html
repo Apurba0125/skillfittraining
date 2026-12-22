@@ -1,0 +1,28 @@
+{% extends "admin/index.html" %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  .sf-dash { margin: 0 0 24px; display: grid; gap: 18px; }
+  .sf-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .sf-card { display: block; border: 1px solid var(--hairline-color); border-radius: 10px; padding: 14px 16px; background: var(--body-bg); text-decoration: none !important; }
+  .sf-card b { display: block; font-size: 26px; line-height: 1.1; color: var(--body-fg); }
+  .sf-card span { color: var(--body-quiet-color); font-size: 13px; }
+  .sf-card.todo b { color: #a66b00; } .sf-card.todo.zero b { color: var(--body-quiet-color); }
+  .sf-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sf-quick a { border: 1px solid var(--button-bg); border-radius: 18px; padding: 6px 14px; font-weight: 600; }
+  .sf-dash h2 { font-size: 15px; margin: 4px 0 0; }
+  .sf-wait td, .sf-wait th { padding: 8px 10px; }
+</style>{% endblock %}
+{% block content %}
+<div class="sf-dash">
+  <div class="sf-row">{% for label, n, url in stats %}<a class="sf-card" href="{{ url }}"><b>{{ n }}</b><span>{{ label }}</span></a>{% endfor %}</div>
+  <h2>Needs attention</h2>
+  <div class="sf-row">{% for label, n, url in todo %}<a class="sf-card todo{% if not n %} zero{% endif %}" href="{{ url }}"><b>{{ n }}</b><span>{{ label }}</span></a>{% endfor %}</div>
+  <h2>Quick actions</h2>
+  <div class="sf-quick">{% for label, url in quick %}<a href="{{ url }}">{{ label }}</a>{% endfor %}</div>
+  {% if waiting %}<h2>Courses waiting for review</h2>
+  <table class="sf-wait"><thead><tr><th>Course</th><th>Department</th><th>Teacher</th></tr></thead><tbody>
+  {% for c in waiting %}<tr><td><a href="learning/course/{{ c.pk }}/change/">{{ c.title }}</a></td><td>{{ c.department }}</td><td>{{ c.teacher.name }}</td></tr>{% endfor %}
+  </tbody></table>{% endif %}
+</div>
+{{ block.super }}
+{% endblock %}

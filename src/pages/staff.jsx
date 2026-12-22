@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
-import { day, inr, isUrl, liveStatus, newId, rupees, time, useStore } from '../store'
-import { allLessons, CATEGORIES, catName, COVER_COLORS, LANGS, LEVELS } from '../data/courses'
-import { BRAND } from '../data/seed'
+import { ArrowDown, ArrowUp, FileText, ImageIcon, Plus, Trash2, Video } from 'lucide-react'
+import { day, isUrl, liveStatus, newId, time, useStore } from '../store'
+import { allLessons, COVER_COLORS, LANGS, LEVELS } from '../data/courses'
+import { isOpen, scoreTest } from '../data/tests'
+import { fileSize, MAX_COVER_MB, MAX_MB, MAX_NOTES_MB, saveFile } from '../files'
 import { Badge, Btn, Chips, Empty, Field, Head, IconBtn, Modal, Options, Stat } from '../components/ui'
 import { Cover, MOTIFS } from '../components/Cover'
 import { dayName, LiveRow, useForm } from '../components/bits'
@@ -11,50 +12,90 @@ import { NotFound } from './public'
 
 const STATUS = { draft: ['', 'Draft'], review: ['gold', 'In review'], published: ['ok', 'Published'], unpublished: ['red', 'Unpublished'] }
 const Status = ({ v }) => <Badge tone={STATUS[v][0]}>{STATUS[v][1]}</Badge>
-const paidItems = (orders, ok = () => true) => orders.filter((o) => o.status === 'paid').flatMap((o) => o.items.filter(ok).map((i) => ({ ...i, order: o })))
 
-function MonthBars({ rows, label }) {
-  const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return d })
-  const data = months.map((d) => ({ name: d.toLocaleDateString('en-IN', { month: 'short' }), v: rows.filter((r) => { const x = new Date(r.at); return x.getMonth() === d.getMonth() && x.getFullYear() === d.getFullYear() }).reduce((a, r) => a + r.amount, 0) }))
-  const max = Math.max(1, ...data.map((d) => d.v))
-  return <div className="bars" role="img" aria-label={`${label}: ${data.map((d) => `${d.name} ${rupees(d.v)}`).join(', ')}`}>{data.map((d) => <div key={d.name}><span className="strong">{rupees(d.v)}</span><span style={{ display: 'grid', alignItems: 'end' }}><i style={{ height: `${(d.v / max) * 100}%` }} /></span><span className="mute">{d.name}</span></div>)}</div>
-}
-
-/* ---------------- Teacher ---------------- */
+/* ---------------- Teacher (administrators use the same editors for every course) ---------------- */
 const useOwn = () => {
-  const { s, user, live } = useStore(), courses = s.courses.filter((c) => c.teacher === user.id), ids = courses.map((c) => c.id)
-  return { courses, ids, live: live.filter((l) => l.teacher === user.id && liveStatus(l) !== 'ended'), doubts: s.doubts.filter((d) => ids.includes(d.course)), sales: paidItems(s.orders, (i) => i.type === 'course' && ids.includes(i.id)) }
+  const { s, user, live } = useStore(), admin = user.role === 'admin'
+  const courses = admin ? s.courses : s.courses.filter((c) => c.teacher === user.id), ids = courses.map((c) => c.id)
+  return { admin, courses, ids, live: live.filter((l) => (admin || l.teacher === user.id) && liveStatus(l) !== 'ended'), doubts: s.doubts.filter((d) => ids.includes(d.course)), tests: s.tests.filter((t) => ids.includes(t.course)) }
 }
-const share = (n) => Math.round(n * (1 - BRAND.platformShare))
+// Where the editors live: /teach for teachers, /admin for administrators
+export const useBase = () => (useStore().user?.role === 'admin' ? '/admin' : '/teach')
 
 export function TeachHome() {
   const { user } = useStore(), o = useOwn(), wait = o.doubts.filter((d) => !d.answer)
-  return <div className="stack" style={{ gap: 44 }}><Head level="h1" title={`Hello, ${user.name.split(' ')[0]}`}><Btn icon={Plus} to="/teach/courses/new">New course</Btn></Head>
-    <div className="stats"><Stat value={o.courses.filter((c) => c.status === 'published').length} label="published courses" /><Stat value={o.courses.reduce((a, c) => a + c.learners, 0).toLocaleString('en-IN')} label="learners" /><Stat value={wait.length} label="doubts waiting" /><Stat value={rupees(share(o.sales.reduce((a, x) => a + x.amount, 0)))} label="your earnings" /></div>
+  return <div className="stack" style={{ gap: 44 }}><Head level="h1" title={`Hello, ${user.name.split(' ')[0]}`}><Btn icon={Plus} to="/teach/courses/new">New course</Btn><Btn kind="line" icon={Plus} to="/teach/tests/new">New weekly test</Btn></Head>
+    <div className="stats"><Stat value={o.courses.filter((c) => c.status === 'published').length} label="published courses" /><Stat value={o.courses.reduce((a, c) => a + c.learners, 0).toLocaleString('en-IN')} label="enrolled learners" /><Stat value={wait.length} label="doubts waiting" /><Stat value={o.tests.filter((t) => t.published).length} label="weekly tests" /></div>
     <section><Head title="Doubts waiting"><Btn size="sm" kind="line" to="/teach/doubts">All doubts</Btn></Head>{wait.length ? <div className="card divide">{wait.slice(0, 3).map((d) => <DoubtItem key={d.id} d={d} brief />)}</div> : <p>Nothing is waiting for an answer.</p>}</section>
     <section><Head title="Your next live classes"><Btn size="sm" kind="line" to="/teach/live">Schedule a class</Btn></Head>{o.live.length ? <div className="card divide">{o.live.slice(0, 3).map((l) => <div key={l.id}><p className="small mute">{dayName(l.start)}</p><LiveRow l={l} /></div>)}</div> : <p>No classes scheduled.</p>}</section></div>
 }
 export function TeachCourses() {
-  const { act } = useStore(), { courses } = useOwn(), [del, setDel] = useState(null)
-  return <div><Head level="h1" title="My courses"><Btn icon={Plus} to="/teach/courses/new">New course</Btn></Head>{courses.length ? <div className="divide">{courses.map((c) => <div key={c.id} className="mini"><Cover course={c} /><div className="stack s"><div className="row"><h3>{c.title || 'Untitled course'}</h3><Status v={c.status} /></div><p className="mute small">{allLessons(c).length} lessons, {inr(c.price)}, {c.learners.toLocaleString('en-IN')} learners</p>{c.note && <p className="small"><span className="strong">Admin note: </span>{c.note}</p>}</div><div className="row"><Btn size="sm" kind="line" to={`/teach/courses/${c.id}`}>Edit</Btn><Btn size="sm" kind="soft" to={`/courses/${c.id}`}>View</Btn>{c.status === 'draft' && <IconBtn label="Delete draft" icon={Trash2} onClick={() => setDel(c)} />}</div></div>)}</div> : <Empty title="Create your first course" text="Add modules and lessons, then send it for review."><Btn to="/teach/courses/new">New course</Btn></Empty>}
-    <Modal open={!!del} onClose={() => setDel(null)} title="Delete this draft?"><p>“{del?.title || 'Untitled course'}” and its lessons will be removed. This cannot be undone.</p><div className="row"><Btn kind="red" onClick={() => { act.removeDraft(del.id); setDel(null); act.toast('Draft deleted') }}>Delete draft</Btn><Btn kind="line" onClick={() => setDel(null)}>Keep it</Btn></div></Modal></div>
+  const { act } = useStore(), { courses, tests } = useOwn(), [del, setDel] = useState(null)
+  return <div><Head level="h1" title="My courses"><Btn icon={Plus} to="/teach/courses/new">New course</Btn></Head>{courses.length ? <div className="divide">{courses.map((c) => <div key={c.id} className="mini"><Cover course={c} /><div className="stack s"><div className="row"><h3>{c.title || 'Untitled course'}</h3><Status v={c.status} /></div><p className="mute small">{allLessons(c).length} lessons, {tests.filter((t) => t.course === c.id).length} weekly tests, {c.learners.toLocaleString('en-IN')} learners</p>{c.note && <p className="small"><span className="strong">Admin note: </span>{c.note}</p>}</div><div className="row"><Btn size="sm" kind="line" to={`/teach/courses/${c.id}`}>Edit</Btn><Btn size="sm" kind="soft" to={`/courses/${c.id}`}>View</Btn>{c.status === 'draft' && <IconBtn label="Delete draft" icon={Trash2} onClick={() => setDel(c)} />}</div></div>)}</div> : <Empty title="Create your first course" text="Add modules and lessons with videos and notes, then send it for review."><Btn to="/teach/courses/new">New course</Btn></Empty>}
+    <Modal open={!!del} onClose={() => setDel(null)} title="Delete this draft?"><p>“{del?.title || 'Untitled course'}”, its lessons, uploaded files and weekly tests will be removed. This cannot be undone.</p><div className="row"><Btn kind="red" onClick={async () => { const r = await act.removeDraft(del.id); setDel(null); if (!r.error) act.toast('Draft deleted') }}>Delete draft</Btn><Btn kind="line" onClick={() => setDel(null)}>Keep it</Btn></div></Modal></div>
 }
 
-const blankLesson = () => ({ id: newId('l'), title: '', min: 10, free: false, video: '' })
-const blank = (uid) => ({ id: newId('c-'), title: '', cat: 'school', motif: 'ledger', color: COVER_COLORS[6], teacher: uid, level: 'Beginner', lang: 'English', price: 0, mrp: 0, rating: 0, ratings: 0, learners: 0, status: 'draft', blurb: '', outcomes: [], needs: ['No prior study needed'], modules: [{ id: newId('m'), title: 'Module 1', lessons: [{ ...blankLesson(), free: true }] }] })
+const blankLesson = () => ({ id: newId('l'), title: '', min: 10, video: '', videoFile: null, notes: '', notesFile: null })
+const blank = (uid, cat) => ({ id: newId('c-'), isNew: true, title: '', cat, motif: 'ledger', color: COVER_COLORS[6], image: null, teacher: uid, level: 'Beginner', lang: 'English', rating: 0, ratings: 0, learners: 0, price: 0, status: 'draft', blurb: '', outcomes: [], needs: ['No prior study needed'], modules: [{ id: newId('m'), title: 'Module 1', lessons: [blankLesson()] }] })
 const move = (a, i, d) => { const b = [...a], j = i + d; if (j < 0 || j >= b.length) return a; [b[i], b[j]] = [b[j], b[i]]; return b }
 
+// A file chosen for a lesson: its name and size, with a way to take it off
+// The course's own cover picture, shown instead of the colour and drawing
+function CoverPicture({ image, set }) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const pick = async (e) => {
+    const file = e.target.files?.[0]; e.target.value = ''
+    if (!file) return
+    const bad = file.size > MAX_COVER_MB * 1e6 ? `Choose a picture under ${MAX_COVER_MB} MB.` : !/^image\/(png|jpeg|webp)$/.test(file.type) ? 'Choose a PNG, JPG or WebP picture.' : ''
+    setErr(bad); if (bad) return
+    setBusy(true); const r = await saveFile(file, 'cover'); setBusy(false)
+    if (r.error) return setErr(r.error)
+    set({ upload: r.upload, name: r.name, size: r.size, url: r.url })
+  }
+  return image ? <div className="field"><span className="label">Cover picture</span><Attached icon={ImageIcon} file={image} onRemove={() => set(null)} /><span className="small mute">Shown instead of the colour and drawing. Remove it to use them again.</span></div>
+    : <Field label="Cover picture (optional)" error={err} hint={busy ? 'Uploading…' : `Your own picture instead of the drawing: PNG, JPG or WebP, up to ${MAX_COVER_MB} MB. Wide pictures (16:10, such as 1600 × 1000) fit best.`}><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={pick} /></Field>
+}
+
+const Attached = ({ icon: Icon, file, onRemove }) => <div className="attached"><Icon size={18} aria-hidden /><span className="grow"><span className="strong">{file.name}</span> <span className="mute small">{fileSize(file.size)}</span></span><button type="button" className="link red" onClick={onRemove}>Remove</button></div>
+
+function LessonFields({ l, n, set }) {
+  const [busy, setBusy] = useState(''), [err, setErr] = useState({})
+  const pick = (k) => async (e) => {
+    const file = e.target.files?.[0]; e.target.value = ''
+    if (!file) return
+    const video = k === 'videoFile', mb = video ? MAX_MB : MAX_NOTES_MB
+    const bad = file.size > mb * 1e6 ? `Choose a file under ${mb} MB.` : video && !file.type.startsWith('video/') ? 'Choose a video file, such as MP4 or WebM.' : ''
+    setErr((p) => ({ ...p, [k]: bad })); if (bad) return
+    setBusy(k)
+    const r = await saveFile(file, video ? 'video' : 'notes')
+    setBusy('')
+    if (r.error) return setErr((p) => ({ ...p, [k]: r.error }))
+    set({ [k]: { upload: r.upload, name: r.name, size: r.size, url: r.url }, ...(video ? { video: '' } : {}) })
+  }
+  return <div className="pair" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' }}>
+    <div className="stack s">{l.videoFile ? <div className="field"><span className="label">Lesson {n} video</span><Attached icon={Video} file={l.videoFile} onRemove={() => set({ videoFile: null })} /></div>
+      : <><Field label={`Lesson ${n} video`} error={err.videoFile} hint={busy === 'videoFile' ? 'Uploading… keep this page open' : `MP4 or WebM, up to ${MAX_MB} MB`}><input type="file" accept="video/*" disabled={!!busy} onChange={pick('videoFile')} /></Field>
+        <Field label="Or a video link" hint="YouTube, Vimeo or any https:// address"><input type="url" placeholder="https://" value={l.video} onChange={(e) => set({ video: e.target.value.trim() })} /></Field></>}</div>
+    <div className="stack s"><Field label={`Lesson ${n} notes`} hint="Shown under the video"><textarea style={{ minHeight: 76 }} value={l.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
+      {l.notesFile ? <Attached icon={FileText} file={l.notesFile} onRemove={() => set({ notesFile: null })} />
+        : <Field label="Notes file (optional)" error={err.notesFile} hint={busy === 'notesFile' ? 'Uploading…' : `PDF, slides, document or image, up to ${MAX_NOTES_MB} MB; students can download it`}><input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,image/*" disabled={!!busy} onChange={pick('notesFile')} /></Field>}</div>
+  </div>
+}
+
 export function CourseEditor() {
-  const { id } = useParams(), { course, user, act } = useStore(), go = useNavigate(), old = course(id)
-  const [c, setC] = useState(() => (old ? structuredClone(old) : blank(user.id))), [err, setErr] = useState({}), [out, setOut] = useState(c.outcomes.join('\n')), [need, setNeed] = useState(c.needs.join('\n'))
-  if (id && old?.teacher !== user.id) return <NotFound what="course" />
-  const f = (k, num) => ({ value: c[k], onChange: (e) => setC((p) => ({ ...p, [k]: num ? Math.max(0, Number(e.target.value)) : e.target.value })) })
+  const { id } = useParams(), { s, course, user, act, depts } = useStore(), go = useNavigate(), old = course(id), base = useBase(), admin = user.role === 'admin'
+  const teachers = s.users.filter((u) => u.role === 'teacher' && (u.status === 'active' || u.id === old?.teacher))
+  const [c, setC] = useState(() => (old ? structuredClone(old) : blank(admin ? teachers[0]?.id ?? '' : user.id, depts[0]?.id ?? ''))), [busy, setBusy] = useState(false), [err, setErr] = useState({}), [out, setOut] = useState(c.outcomes.join('\n')), [need, setNeed] = useState(c.needs.join('\n'))
+  if (id && (!old || (old.teacher !== user.id && !admin))) return <NotFound what="course" />
+  if (admin && !teachers.length) return <Empty level="h1" title="Add a teacher first" text="Every course belongs to a teacher."><Btn to="/admin/users?add=teacher">Add a teacher</Btn></Empty>
+  const f = (k) => ({ value: c[k], onChange: (e) => setC((p) => ({ ...p, [k]: e.target.value })) })
   const mod = (mi, fn) => setC((p) => ({ ...p, modules: p.modules.map((m, i) => (i === mi ? fn(m) : m)) }))
   const les = (mi, li, d) => mod(mi, (m) => ({ ...m, lessons: m.lessons.map((l, i) => (i === li ? { ...l, ...d } : l)) }))
   const lines = (t) => [...new Set(t.split('\n').map((x) => x.trim()).filter(Boolean))]
-  const save = (send) => {
+  const save = async (send) => {
     const next = { ...c, title: c.title.trim(), outcomes: lines(out), needs: lines(need) }, x = {}
     if (next.title.length < 4) x.title = 'Enter a title of at least 4 characters.'
+    if (admin && !(Number(next.price) >= 0 && String(next.price).trim() !== '')) x.price = 'Enter a price in rupees. Use 0 for a free course.'
     if (send || c.status === 'published') {
       if (next.blurb.trim().length < 20) x.blurb = 'Describe the course in at least 20 characters.'
       if (!next.outcomes.length) x.out = 'Add at least one thing students will learn.'
@@ -62,19 +103,92 @@ export function CourseEditor() {
     }
     if (allLessons(next).some((l) => l.video && !isUrl(l.video))) x.mods = 'Video links must start with http:// or https://.'
     setErr(x); if (Object.keys(x).length) { act.toast('Some details need fixing'); return }
-    act.saveCourse(next, send); act.toast(send ? 'Sent for review' : 'Course saved'); go('/teach/courses')
+    setBusy(true); const r = await act.saveCourse(next, send); setBusy(false)
+    if (r.error) { setErr({ [['title', 'blurb', 'out', 'cat', 'price', 'teacher'].includes(r.field) ? r.field : 'mods']: r.error }); act.toast('Some details need fixing'); return }
+    act.toast(send ? 'Sent for review' : 'Course saved'); go(`${base}/courses`)
   }
   return <div className="stack l"><Head level="h1" title={old ? 'Edit course' : 'New course'}><Status v={c.status} /></Head>
     <div className="split" style={{ gridTemplateColumns: undefined }}><div className="stack"><Field label="Title" error={err.title}><input maxLength={70} {...f('title')} /></Field><Field label="Short description" error={err.blurb} hint="One or two sentences, shown on the course page"><textarea {...f('blurb')} /></Field>
-      <div className="pair"><Field label="Subject"><select {...f('cat')}><Options list={CATEGORIES} /></select></Field><Field label="Level"><select {...f('level')}><Options list={LEVELS} /></select></Field><Field label="Language"><select {...f('lang')}><Options list={LANGS} /></select></Field><Field label="Price in ₹" hint="0 makes it free"><input type="number" min="0" {...f('price', true)} /></Field></div>
+      <div className="pair"><Field label="Department" error={err.cat}><select {...f('cat')}><Options list={depts} /></select></Field><Field label="Level"><select {...f('level')}><Options list={LEVELS} /></select></Field><Field label="Language"><select {...f('lang')}><Options list={LANGS} /></select></Field></div>
+      {admin && <div className="pair"><Field label="Teacher" error={err.teacher}><select {...f('teacher')}><Options list={teachers.map((t) => ({ id: t.id, name: t.name }))} /></select></Field><Field label="Price (₹)" error={err.price} hint="0 makes the course free"><input type="number" min="0" step="1" {...f('price')} /></Field><Field label="Status" hint="Only published courses are in the catalogue"><select {...f('status')}><Options list={Object.entries(STATUS).map(([k, v]) => ({ id: k, name: v[1] }))} /></select></Field></div>}
       <Field label="What students will learn" error={err.out} hint="One per line"><textarea value={out} onChange={(e) => setOut(e.target.value)} /></Field><Field label="What they need before starting" hint="One per line"><textarea style={{ minHeight: 76 }} value={need} onChange={(e) => setNeed(e.target.value)} /></Field></div>
-      <div className="stack"><h3>Cover</h3><Cover course={c} /><div className="chips" role="group" aria-label="Cover colour">{COVER_COLORS.map((x) => <button key={x} type="button" aria-label={`Colour ${x}`} aria-pressed={c.color === x} onClick={() => setC((p) => ({ ...p, color: x }))} style={{ width: 40, height: 40, borderRadius: 10, border: c.color === x ? '3px solid var(--ink)' : '1px solid var(--line)', background: x }} />)}</div><Field label="Drawing"><select {...f('motif')}><Options list={Object.keys(MOTIFS).map((k) => ({ id: k, name: k[0].toUpperCase() + k.slice(1) }))} /></select></Field></div></div>
-    <section className="stack"><Head title="Modules and lessons" />{err.mods && <p className="err" role="alert">{err.mods}</p>}
+      <div className="stack"><h3>Cover</h3><Cover course={c} /><CoverPicture image={c.image} set={(image) => setC((p) => ({ ...p, image }))} />{!c.image && <><div className="chips" role="group" aria-label="Cover colour">{COVER_COLORS.map((x) => <button key={x} type="button" aria-label={`Colour ${x}`} aria-pressed={c.color === x} onClick={() => setC((p) => ({ ...p, color: x }))} style={{ width: 40, height: 40, borderRadius: 10, border: c.color === x ? '3px solid var(--ink)' : '1px solid var(--line)', background: x }} />)}</div><Field label="Drawing"><select {...f('motif')}><Options list={Object.keys(MOTIFS).map((k) => ({ id: k, name: k[0].toUpperCase() + k.slice(1) }))} /></select></Field></>}</div></div>
+    <section className="stack"><Head title="Modules and lessons" text={`Enrolled students see every lesson. Upload a video or give a link, and add notes they can read or download.${admin ? '' : ' The administrator sets the price.'}`} />
+      <p className="hint-box small">Uploaded videos and notes are stored on the server when you save the course. Keep this page open until each upload shows its file name.</p>
+      {err.mods && <p className="err" role="alert">{err.mods}</p>}
       {c.modules.map((m, mi) => <div key={m.id} className="card stack"><div className="row" style={{ alignItems: 'end' }}><div className="grow"><Field label={`Module ${mi + 1} name`}><input value={m.title} onChange={(e) => mod(mi, (x) => ({ ...x, title: e.target.value }))} /></Field></div><div className="row tight"><IconBtn label="Move module up" icon={ArrowUp} disabled={mi === 0} onClick={() => setC((p) => ({ ...p, modules: move(p.modules, mi, -1) }))} /><IconBtn label="Move module down" icon={ArrowDown} disabled={mi === c.modules.length - 1} onClick={() => setC((p) => ({ ...p, modules: move(p.modules, mi, 1) }))} /><IconBtn label="Remove module" icon={Trash2} disabled={c.modules.length === 1} onClick={() => setC((p) => ({ ...p, modules: p.modules.filter((_, i) => i !== mi) }))} /></div></div>
-        <div className="divide">{m.lessons.map((l, li) => <div key={l.id} className="stack s"><div className="pair" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))' }}><Field label={`Lesson ${li + 1} title`}><input value={l.title} onChange={(e) => les(mi, li, { title: e.target.value })} /></Field><Field label="Minutes"><input type="number" min="1" value={l.min} onChange={(e) => les(mi, li, { min: Number(e.target.value) })} /></Field><Field label="Video link (optional)"><input type="url" placeholder="https://" value={l.video} onChange={(e) => les(mi, li, { video: e.target.value.trim() })} /></Field></div><div className="row between"><label className="check"><input type="checkbox" checked={l.free} onChange={(e) => les(mi, li, { free: e.target.checked })} />Free preview</label><div className="row tight"><IconBtn label="Move lesson up" icon={ArrowUp} disabled={li === 0} onClick={() => mod(mi, (x) => ({ ...x, lessons: move(x.lessons, li, -1) }))} /><IconBtn label="Move lesson down" icon={ArrowDown} disabled={li === m.lessons.length - 1} onClick={() => mod(mi, (x) => ({ ...x, lessons: move(x.lessons, li, 1) }))} /><IconBtn label="Remove lesson" icon={Trash2} onClick={() => mod(mi, (x) => ({ ...x, lessons: x.lessons.filter((_, i) => i !== li) }))} /></div></div></div>)}</div>
+        <div className="divide">{m.lessons.map((l, li) => <div key={l.id} className="stack s lesson-edit"><div className="row" style={{ alignItems: 'end' }}><div className="grow"><Field label={`Lesson ${li + 1} title`}><input value={l.title} onChange={(e) => les(mi, li, { title: e.target.value })} /></Field></div><div style={{ width: 110 }}><Field label="Minutes"><input type="number" min="1" value={l.min} onChange={(e) => les(mi, li, { min: Number(e.target.value) })} /></Field></div><div className="row tight"><IconBtn label="Move lesson up" icon={ArrowUp} disabled={li === 0} onClick={() => mod(mi, (x) => ({ ...x, lessons: move(x.lessons, li, -1) }))} /><IconBtn label="Move lesson down" icon={ArrowDown} disabled={li === m.lessons.length - 1} onClick={() => mod(mi, (x) => ({ ...x, lessons: move(x.lessons, li, 1) }))} /><IconBtn label="Remove lesson" icon={Trash2} onClick={() => mod(mi, (x) => ({ ...x, lessons: x.lessons.filter((_, i) => i !== li) }))} /></div></div>
+          <LessonFields l={l} n={li + 1} set={(d) => les(mi, li, d)} /></div>)}</div>
         <div><Btn size="sm" kind="soft" icon={Plus} onClick={() => mod(mi, (x) => ({ ...x, lessons: [...x.lessons, blankLesson()] }))}>Add lesson</Btn></div></div>)}
       <div><Btn kind="line" icon={Plus} onClick={() => setC((p) => ({ ...p, modules: [...p.modules, { id: newId('m'), title: `Module ${p.modules.length + 1}`, lessons: [blankLesson()] }] }))}>Add module</Btn></div></section>
-    <div className="row">{c.status === 'published' ? <Btn onClick={() => save(false)}>Save changes</Btn> : c.status === 'review' ? <Btn onClick={() => save(true)}>Save and keep in review</Btn> : <><Btn onClick={() => save(true)}>Send for review</Btn><Btn kind="line" onClick={() => save(false)}>Save {c.status === 'draft' ? 'draft' : 'changes'}</Btn></>}<Btn kind="line" to="/teach/courses">Cancel</Btn></div></div>
+    <div className="row">{admin ? <Btn disabled={busy} onClick={() => save(false)}>{old ? 'Save changes' : 'Create course'}</Btn> : c.status === 'published' ? <Btn disabled={busy} onClick={() => save(false)}>Save changes</Btn> : c.status === 'review' ? <Btn disabled={busy} onClick={() => save(true)}>Save and keep in review</Btn> : <><Btn disabled={busy} onClick={() => save(true)}>Send for review</Btn><Btn kind="line" disabled={busy} onClick={() => save(false)}>Save {c.status === 'draft' ? 'draft' : 'changes'}</Btn></>}<Btn kind="line" to={`${base}/courses`}>Cancel</Btn></div></div>
+}
+
+/* ---------------- Weekly tests ---------------- */
+const testState = (t) => (!t.published ? ['', 'Draft'] : isOpen(t) ? ['ok', 'Open'] : ['gold', 'Scheduled'])
+const pctOf = (t, a) => Math.max(0, scoreTest(t, a.answers).pct)
+
+export function TeachTests() {
+  const { s, course, person, act } = useStore(), o = useOwn(), base = useBase(), [res, setRes] = useState(null), [del, setDel] = useState(null), [k, setK] = useState('all'), [retake, setRetake] = useState(null)
+  const takes = (t) => s.attempts.filter((a) => a.test === t.id)
+  const list = o.tests.filter((t) => k === 'all' || t.course === k).sort((a, b) => a.course.localeCompare(b.course) || a.week - b.week)
+  return <div className="stack l"><Head level="h1" title="Weekly tests" text={o.admin ? 'Every weekly test on the platform. Write, schedule, publish or take a test back, see results and allow a retake.' : 'Set a test for each week of your course. Students enrolled in it are told when you publish one, and each student takes it once.'}>{o.courses.length > 0 && <Btn icon={Plus} to={`${base}/tests/new`}>New weekly test</Btn>}</Head>
+    {o.courses.length > 1 && (o.admin ? <div style={{ maxWidth: 360 }}><Field label="Course"><select value={k} onChange={(e) => setK(e.target.value)}><Options list={[{ id: 'all', name: 'All courses' }, ...o.courses.map((c) => ({ id: c.id, name: c.title || 'Untitled course' }))]} /></select></Field></div> : <Chips value={k} onChange={setK} list={[{ id: 'all', name: 'All courses' }, ...o.courses.map((c) => ({ id: c.id, name: c.title || 'Untitled course' }))]} />)}
+    {list.length ? <div className="tbl"><table><thead><tr><th>Test</th><th>Course</th><th>Opens</th><th>Status</th><th className="num">Taken</th><th className="num">Average</th><th /></tr></thead><tbody>{list.map((t) => { const a = takes(t), [tone, name] = testState(t); return <tr key={t.id}><td><span className="strong">{t.title}</span><br /><span className="small mute">Week {t.week}, {t.questions.length} questions, {t.min} min</span></td><td>{course(t.course)?.title}</td><td style={{ whiteSpace: 'nowrap' }}>{day(t.opens)}</td><td><Badge tone={tone}>{name}</Badge></td><td className="num">{a.length}</td><td className="num">{a.length ? `${Math.round(a.reduce((x, y) => x + pctOf(t, y), 0) / a.length)}%` : '–'}</td><td><div className="row tight" style={{ flexWrap: 'nowrap' }}><Btn size="sm" kind="line" to={`${base}/tests/${t.id}`}>Edit</Btn>{a.length > 0 && <Btn size="sm" kind="soft" onClick={() => setRes(t)}>Results</Btn>}{o.admin && t.published && <Btn size="sm" kind="soft" onClick={async () => { const r = await act.publishTest(t.id, false); if (!r.error) act.toast('Test taken back to draft') }}>Unpublish</Btn>}<IconBtn label={`Delete ${t.title}`} icon={Trash2} onClick={() => setDel(t)} /></div></td></tr> })}</tbody></table></div>
+      : <Empty title={o.courses.length ? 'No weekly tests yet' : 'Create a course first'} text={o.courses.length ? 'Add questions with four options each. You choose the week, the opening date and the marks.' : 'Weekly tests belong to a course.'}>{o.courses.length ? <Btn to={`${base}/tests/new`}>New weekly test</Btn> : <Btn to={`${base}/courses/new`}>New course</Btn>}</Empty>}
+    <Modal open={!!res} onClose={() => setRes(null)} title={`Results: ${res?.title ?? ''}`}>{res && <div className="tbl"><table><thead><tr><th>Student</th><th>Taken</th><th className="num">Right</th><th className="num">Score</th>{o.admin && <th />}</tr></thead><tbody>{takes(res).map((a) => { const r = scoreTest(res, a.answers); return <tr key={a.id}><td className="strong">{person(a.uid)?.name ?? 'Former student'}</td><td style={{ whiteSpace: 'nowrap' }}>{day(a.at)}</td><td className="num">{r.right} of {res.questions.length}</td><td className="num">{r.score}/{r.max} ({pctOf(res, a)}%)</td>{o.admin && <td><button type="button" className="link" onClick={() => setRetake(a)}>Allow a retake</button></td>}</tr> })}</tbody></table></div>}</Modal>
+    <Modal open={!!retake} onClose={() => setRetake(null)} title="Allow a retake?"><p>{person(retake?.uid)?.name ?? 'The student'}’s result will be deleted so they can take “{res?.title}” again. They are told by a notification.</p><div className="row"><Btn kind="red" onClick={async () => { const r = await act.removeAttempt(retake.id); setRetake(null); if (!r.error) { act.toast('Result deleted. The student can take the test again.'); if (takes(res).length <= 1) setRes(null) } }}>Delete the result</Btn><Btn kind="line" onClick={() => setRetake(null)}>Keep it</Btn></div></Modal>
+    <Modal open={!!del} onClose={() => setDel(null)} title="Delete this weekly test?"><p>“{del?.title}” {del && takes(del).length ? `and the ${takes(del).length} result${takes(del).length > 1 ? 's' : ''} students have for it ` : ''}will be removed. This cannot be undone.</p><div className="row"><Btn kind="red" onClick={async () => { const r = await act.removeTest(del.id); setDel(null); if (!r.error) act.toast('Test deleted') }}>Delete test</Btn><Btn kind="line" onClick={() => setDel(null)}>Keep it</Btn></div></Modal></div>
+}
+
+const blankQ = () => ({ k: newId('q'), q: '', o: ['', '', '', ''], a: 0, why: '' })
+const pad = (n) => String(n).padStart(2, '0')
+const dateInput = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
+const tomorrow = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); return d.toISOString() }
+
+export function TestEditor() {
+  const { id } = useParams(), { s, test, act } = useStore(), go = useNavigate(), o = useOwn(), base = useBase(), old = test(id)
+  const weekFor = (cid) => Math.max(0, ...s.tests.filter((t) => t.course === cid).map((t) => t.week)) + 1
+  const [t, setT] = useState(() => (old ? { ...structuredClone(old), questions: old.questions.map((q) => ({ ...q, k: newId('q') })) } : { id: newId('t'), isNew: true, title: '', course: o.courses[0]?.id ?? '', week: weekFor(o.courses[0]?.id), opens: tomorrow(), min: 10, right: 1, wrong: 0, published: false, questions: [blankQ()] }))
+  const [opens, setOpens] = useState(dateInput(t.opens)), [err, setErr] = useState({})
+  if (id && (!old || !o.ids.includes(old.course))) return <NotFound what="test" />
+  if (!o.courses.length) return <Empty level="h1" title="Create a course first" text="Weekly tests belong to a course."><Btn to={`${base}/courses/new`}>New course</Btn></Empty>
+  const taken = !!old && s.attempts.some((a) => a.test === old.id)
+  const f = (k, num) => ({ value: t[k], onChange: (e) => setT((p) => ({ ...p, [k]: num ? e.target.value === '' ? '' : Number(e.target.value) : e.target.value })) })
+  const setQ = (i, d) => setT((p) => ({ ...p, questions: p.questions.map((q, j) => (j === i ? { ...q, ...d } : q)) }))
+  const save = async (pub) => {
+    const qs = t.questions.map(({ k, ...q }) => ({ ...q, q: q.q.trim(), o: q.o.map((x) => x.trim()), why: q.why.trim() }))
+    const next = { ...t, title: t.title.trim(), opens, published: pub, questions: qs }, x = {}
+    if (next.title.length < 4) x.title = 'Enter a title of at least 4 characters.'
+    if (!o.ids.includes(next.course)) x.course = o.admin ? 'Choose a course.' : 'Choose one of your courses.'
+    if (!(Number.isInteger(next.week) && next.week >= 1 && next.week <= 52)) x.week = 'Use a week from 1 to 52.'
+    if (!opens || Number.isNaN(new Date(`${opens}T00:00`).getTime())) x.opens = 'Choose the day the test opens.'
+    if (!(Number.isInteger(next.min) && next.min >= 1 && next.min <= 180)) x.min = 'Use 1 to 180 minutes.'
+    if (!(next.right > 0 && next.right <= 100)) x.right = 'Give more than 0 marks for a right answer.'
+    if (!(next.wrong <= 0 && next.wrong >= -next.right)) x.wrong = 'Use 0, or a negative mark no larger than the mark for a right answer.'
+    if (pub) {
+      if (!qs.length) x.qs = 'Add at least one question.'
+      qs.forEach((q, i) => { if (!q.q || q.o.some((v) => !v)) x[`q${i}`] = 'Write the question and all four options.'; else if (new Set(q.o.map((v) => v.toLowerCase())).size < 4) x[`q${i}`] = 'The four options must be different.' })
+    }
+    setErr(x); if (Object.keys(x).length) { act.toast('Some details need fixing'); return }
+    const r = await act.saveTest(next)
+    if (r.error) { setErr({ [r.field ?? 'title']: r.error }); act.toast('Some details need fixing'); return }
+    act.toast(pub ? (old?.published ? 'Test saved' : 'Test published to students') : 'Draft saved'); go(`${base}/tests`)
+  }
+  const [tone, name] = testState(t)
+  return <div className="stack l"><Head level="h1" title={old ? 'Edit weekly test' : 'New weekly test'}><Badge tone={tone}>{name}</Badge></Head>
+    <div className="card stack"><Field label="Title" error={err.title}><input maxLength={70} placeholder="For example: Motion in one dimension" {...f('title')} /></Field>
+      <div className="pair" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' }}><Field label="Course" error={err.course}><select value={t.course} disabled={taken} onChange={(e) => setT((p) => ({ ...p, course: e.target.value, week: old ? p.week : weekFor(e.target.value) }))}><Options list={o.courses.map((c) => ({ id: c.id, name: c.title || 'Untitled course' }))} /></select></Field><Field label="Week" error={err.week}><input type="number" min="1" max="52" {...f('week', true)} /></Field><Field label="Opens on" error={err.opens} hint="Students can take it from this day"><input type="date" value={opens} onChange={(e) => setOpens(e.target.value)} /></Field></div>
+      <div className="pair" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' }}><Field label="Time allowed, in minutes" error={err.min}><input type="number" min="1" max="180" disabled={taken} {...f('min', true)} /></Field><Field label="Marks for a right answer" error={err.right}><input type="number" min="0.5" step="0.5" disabled={taken} {...f('right', true)} /></Field><Field label="Marks for a wrong answer" error={err.wrong} hint="0, or negative marking such as -1"><input type="number" max="0" step="0.25" disabled={taken} {...f('wrong', true)} /></Field></div>
+      {taken && <p className="hint-box small">Students have already taken this test, so its questions, time and marks are locked to keep their scores fair. You can still change the title, week and opening day.</p>}</div>
+    <section className="stack"><Head title={`Questions (${t.questions.length})`} text="Write each question with four options and choose the right one. The explanation is shown to students with their result." />{err.qs && <p className="err" role="alert">{err.qs}</p>}
+      {t.questions.map((q, i) => <fieldset key={q.k} className="card stack qedit" disabled={taken} aria-label={`Question ${i + 1}`}><div className="row between"><h3>Question {i + 1}</h3><div className="row tight"><IconBtn label={`Move question ${i + 1} up`} icon={ArrowUp} disabled={i === 0} onClick={() => setT((p) => ({ ...p, questions: move(p.questions, i, -1) }))} /><IconBtn label={`Move question ${i + 1} down`} icon={ArrowDown} disabled={i === t.questions.length - 1} onClick={() => setT((p) => ({ ...p, questions: move(p.questions, i, 1) }))} /><IconBtn label={`Remove question ${i + 1}`} icon={Trash2} disabled={t.questions.length === 1} onClick={() => setT((p) => ({ ...p, questions: p.questions.filter((_, j) => j !== i) }))} /></div></div>
+        {err[`q${i}`] && <p className="err" role="alert">{err[`q${i}`]}</p>}
+        <Field label="Question"><textarea style={{ minHeight: 76 }} value={q.q} onChange={(e) => setQ(i, { q: e.target.value })} /></Field>
+        <div className="stack s" role="group" aria-label={`Options for question ${i + 1}`}><span className="small mute">Options. Select the right answer with the circle.</span>{q.o.map((v, j) => <div key={j} className="row tight opt-edit"><input type="radio" name={`right-${q.k}`} aria-label={`Option ${'ABCD'[j]} is right`} checked={q.a === j} onChange={() => setQ(i, { a: j })} /><span className="strong" aria-hidden>{'ABCD'[j]}</span><div className="field grow"><input aria-label={`Question ${i + 1} option ${'ABCD'[j]}`} value={v} onChange={(e) => setQ(i, { o: q.o.map((x, n) => (n === j ? e.target.value : x)) })} /></div></div>)}</div>
+        <Field label="Explanation (optional)"><input value={q.why} onChange={(e) => setQ(i, { why: e.target.value })} /></Field></fieldset>)}
+      {!taken && <div><Btn kind="line" icon={Plus} onClick={() => setT((p) => ({ ...p, questions: [...p.questions, blankQ()] }))}>Add question</Btn></div>}</section>
+    <div className="row">{old?.published ? <Btn onClick={() => save(true)}>Save changes</Btn> : <><Btn onClick={() => save(true)}>Publish to students</Btn><Btn kind="line" onClick={() => save(false)}>Save draft</Btn></>}<Btn kind="line" to={`${base}/tests`}>Cancel</Btn></div></div>
 }
 
 const localInput = (d) => { const x = new Date(d - new Date(d).getTimezoneOffset() * 60000); return x.toISOString().slice(0, 16) }
@@ -82,48 +196,15 @@ export function TeachLive() {
   const { act } = useStore(), o = useOwn(), pub = o.courses.filter((c) => c.status === 'published'), [open, setOpen] = useState(false), [del, setDel] = useState(null), [err, setErr] = useState({})
   const first = () => ({ title: '', course: pub[0]?.id ?? '', start: localInput(Math.ceil(Date.now() / 36e5) * 36e5 + 864e5), min: 60, link: '', open: false })
   const [v, f, set] = useForm(first())
-  const save = (e) => { e.preventDefault(); const x = {}; if (v.title.trim().length < 4) x.title = 'Enter a title of at least 4 characters.'; if (!(new Date(v.start) > new Date())) x.start = 'Choose a time in the future.'; if (!(Number(v.min) >= 10)) x.min = 'Use at least 10 minutes.'; if (v.link && !isUrl(v.link)) x.link = 'The link must start with https://.'; setErr(x); if (Object.keys(x).length) return; act.addLive({ ...v, title: v.title.trim(), min: Number(v.min), start: new Date(v.start).toISOString() }); act.toast('Class scheduled'); setOpen(false); set(first()) }
-  return <div><Head level="h1" title="Live classes"><Btn icon={Plus} disabled={!pub.length} onClick={() => setOpen(true)}>Schedule a class</Btn></Head>{!pub.length && <p style={{ marginBottom: 20 }}>You need a published course before you can schedule a class.</p>}
-    {o.live.length ? <div className="card divide">{o.live.map((l) => <div key={l.id} className="stack s"><p className="small mute">{dayName(l.start)}</p><LiveRow l={l} /><div><button type="button" className="link red" onClick={() => setDel(l)}>Cancel class</button></div></div>)}</div> : <Empty title="No classes scheduled" text="Students of the course are told when you add one." />}
-    <Modal open={open} onClose={() => setOpen(false)} title="Schedule a class"><form className="stack" onSubmit={save} noValidate><Field label="Title" error={err.title}><input {...f('title')} /></Field><Field label="Course"><select {...f('course')}><Options list={pub.map((c) => ({ id: c.id, name: c.title }))} /></select></Field><div className="pair"><Field label="Date and time" error={err.start}><input type="datetime-local" {...f('start')} /></Field><Field label="Minutes" error={err.min}><input type="number" min="10" {...f('min')} /></Field></div><Field label="Video link (optional)" error={err.link} hint="Zoom, Google Meet or any stream"><input type="url" placeholder="https://" {...f('link')} /></Field><label className="check"><input type="checkbox" checked={v.open} onChange={(e) => set((p) => ({ ...p, open: e.target.checked }))} />Open to all students</label><Btn type="submit">Schedule class</Btn></form></Modal>
-    <Modal open={!!del} onClose={() => setDel(null)} title="Cancel this class?"><p>Students of the course will be told that “{del?.title}” is cancelled.</p><div className="row"><Btn kind="red" onClick={() => { act.cancelLive(del); setDel(null); act.toast('Class cancelled') }}>Cancel class</Btn><Btn kind="line" onClick={() => setDel(null)}>Keep it</Btn></div></Modal></div>
+  const save = async (e) => { e.preventDefault(); const x = {}; if (v.title.trim().length < 4) x.title = 'Enter a title of at least 4 characters.'; if (!(new Date(v.start) > new Date())) x.start = 'Choose a time in the future.'; if (!(Number(v.min) >= 10)) x.min = 'Use at least 10 minutes.'; if (v.link && !isUrl(v.link)) x.link = 'The link must start with https://.'; setErr(x); if (Object.keys(x).length) return; const r = await act.addLive({ ...v, title: v.title.trim(), min: Number(v.min), start: new Date(v.start).toISOString() }); if (r.error) return setErr({ [r.field ?? 'title']: r.error }); act.toast('Class scheduled'); setOpen(false); set(first()) }
+  const { person } = useStore()
+  return <div><Head level="h1" title="Live classes" text={o.admin ? 'Every upcoming class on the platform. Schedule one for any published course, or cancel one.' : undefined}><Btn icon={Plus} disabled={!pub.length} onClick={() => setOpen(true)}>Schedule a class</Btn></Head>{!pub.length && <p style={{ marginBottom: 20 }}>You need a published course before you can schedule a class.</p>}
+    {o.live.length ? <div className="card divide">{o.live.map((l) => <div key={l.id} className="stack s"><p className="small mute">{dayName(l.start)}{o.admin && `, ${person(l.teacher)?.name ?? ''}`}</p><LiveRow l={l} /><div><button type="button" className="link red" onClick={() => setDel(l)}>Cancel class</button></div></div>)}</div> : <Empty title="No classes scheduled" text="Students of the course are told when you add one." />}
+    <Modal open={open} onClose={() => setOpen(false)} title="Schedule a class"><form className="stack" onSubmit={save} noValidate><Field label="Title" error={err.title}><input {...f('title')} /></Field><Field label="Course"><select {...f('course')}><Options list={pub.map((c) => ({ id: c.id, name: o.admin ? `${c.title} (${person(c.teacher)?.name ?? ''})` : c.title }))} /></select></Field><div className="pair"><Field label="Date and time" error={err.start}><input type="datetime-local" {...f('start')} /></Field><Field label="Minutes" error={err.min}><input type="number" min="10" {...f('min')} /></Field></div><Field label="Video link (optional)" error={err.link} hint="Zoom, Google Meet or any stream"><input type="url" placeholder="https://" {...f('link')} /></Field><label className="check"><input type="checkbox" checked={v.open} onChange={(e) => set((p) => ({ ...p, open: e.target.checked }))} />Open to all students</label><Btn type="submit">Schedule class</Btn></form></Modal>
+    <Modal open={!!del} onClose={() => setDel(null)} title="Cancel this class?"><p>Students of the course will be told that “{del?.title}” is cancelled.</p><div className="row"><Btn kind="red" onClick={async () => { const r = await act.cancelLive(del); setDel(null); if (!r.error) act.toast('Class cancelled') }}>Cancel class</Btn><Btn kind="line" onClick={() => setDel(null)}>Keep it</Btn></div></Modal></div>
 }
 function DoubtItem({ d, brief }) {
-  const { person, course, act } = useStore(), [t, setT] = useState(''), c = course(d.course)
-  return <article className="stack s"><p className="small mute">{person(d.uid)?.name}, {c.title}, {allLessons(c).find((l) => l.id === d.lesson)?.title}, {day(d.at)}</p><p className="strong">{d.text}</p>{d.answer ? <p>{d.answer}</p> : brief ? <div><Link to="/teach/doubts">Answer</Link></div> : <form className="stack s" onSubmit={(e) => { e.preventDefault(); act.answerDoubt(d.id, t.trim()); act.toast('Answer sent') }}><Field label="Your answer"><textarea value={t} onChange={(e) => setT(e.target.value)} /></Field><div><Btn size="sm" type="submit" disabled={!t.trim()}>Send answer</Btn></div></form>}</article>
+  const { person, course, act } = useStore(), base = useBase(), [t, setT] = useState(''), c = course(d.course)
+  return <article className="stack s"><p className="small mute">{person(d.uid)?.name}, {c.title}, {allLessons(c).find((l) => l.id === d.lesson)?.title}, {day(d.at)}</p><p className="strong">{d.text}</p>{d.answer ? <p>{d.answer}</p> : brief ? <div><Link to={`${base}/doubts`}>Answer</Link></div> : <form className="stack s" onSubmit={async (e) => { e.preventDefault(); const r = await act.answerDoubt(d.id, t.trim()); if (!r.error) act.toast('Answer sent') }}><Field label="Your answer"><textarea value={t} onChange={(e) => setT(e.target.value)} /></Field><div><Btn size="sm" type="submit" disabled={!t.trim()}>Send answer</Btn></div></form>}</article>
 }
-export function TeachDoubts() { const { doubts } = useOwn(), [k, setK] = useState('wait'), list = doubts.filter((d) => (k === 'wait') === !d.answer); return <div><Head level="h1" title="Doubts" /><div style={{ marginBottom: 24 }}><Chips value={k} onChange={setK} list={[{ id: 'wait', name: 'Waiting' }, { id: 'done', name: 'Answered' }]} /></div>{list.length ? <div className="stack">{list.map((d) => <div className="card" key={d.id}><DoubtItem d={d} /></div>)}</div> : <Empty title={k === 'wait' ? 'Nothing is waiting' : 'No answers yet'} text="Questions from your students appear here." />}</div> }
-export function Earnings() {
-  const { sales } = useOwn(), sum = sales.reduce((a, x) => a + x.amount, 0)
-  return <div className="stack" style={{ gap: 40 }}><Head level="h1" title="Earnings" text={`You keep ${Math.round((1 - BRAND.platformShare) * 100)}% of each course sale. Refunded orders and Plus plan income are not included.`} /><div className="stats"><Stat value={rupees(share(sum))} label="your share" /><Stat value={rupees(sum)} label="total sales" /><Stat value={sales.length} label="courses sold" /></div><section><Head title="Sales in the last six months" /><div className="panel"><MonthBars label="Sales by month" rows={sales.map((x) => ({ at: x.order.at, amount: x.amount }))} /></div></section>
-    <div className="tbl"><table><thead><tr><th>Course</th><th>Date</th><th className="num">Sale</th><th className="num">Your share</th></tr></thead><tbody>{sales.length ? sales.map((x) => <tr key={x.order.id + x.id}><td className="strong">{x.title}</td><td>{day(x.order.at)}</td><td className="num">{rupees(x.amount)}</td><td className="num">{rupees(share(x.amount))}</td></tr>) : <tr><td colSpan={4}>No sales yet.</td></tr>}</tbody></table></div></div>
-}
-
-/* ---------------- Admin ---------------- */
-export function AdminHome() {
-  const { s } = useStore(), items = paidItems(s.orders), wait = s.courses.filter((c) => c.status === 'review')
-  return <div className="stack" style={{ gap: 44 }}><h1>Overview</h1><div className="stats"><Stat value={s.users.filter((u) => u.role === 'student').length} label="students" /><Stat value={s.users.filter((u) => u.role === 'teacher').length} label="teachers" /><Stat value={s.courses.filter((c) => c.status === 'published').length} label="published courses" /><Stat value={rupees(items.reduce((a, i) => a + i.amount, 0))} label="total sales" /></div>
-    <section><Head title="Sales in the last six months" /><div className="panel"><MonthBars label="Sales by month" rows={items.map((x) => ({ at: x.order.at, amount: x.amount }))} /></div></section><section><Head title="Waiting for review" />{wait.length ? <div className="card divide">{wait.map((c) => <ReviewRow key={c.id} c={c} />)}</div> : <p>No courses are waiting.</p>}</section></div>
-}
-function ReviewRow({ c }) {
-  const { act, person } = useStore(), [open, setOpen] = useState(false), [why, setWhy] = useState(''), off = c.status === 'published'
-  return <div className="mini"><Cover course={c} /><div className="stack s"><div className="row"><h3><Link to={`/courses/${c.id}`}>{c.title}</Link></h3><Status v={c.status} /></div><p className="mute small">{person(c.teacher)?.name}, {catName(c.cat)}, {allLessons(c).length} lessons, {inr(c.price)}</p></div><div className="row">{c.status !== 'published' && c.status !== 'draft' && <Btn size="sm" onClick={() => { act.decideCourse(c.id, 'published'); act.toast('Course published') }}>Publish</Btn>}{(off || c.status === 'review') && <Btn size="sm" kind="line" onClick={() => setOpen(true)}>{off ? 'Unpublish' : 'Return'}</Btn>}</div>
-    <Modal open={open} onClose={() => setOpen(false)} title={off ? 'Unpublish this course?' : 'Return for changes?'}><p>{off ? 'It leaves the catalogue. Students already enrolled keep access.' : 'The teacher can edit it and send it again.'}</p><Field label="Reason for the teacher"><textarea value={why} onChange={(e) => setWhy(e.target.value)} /></Field><div className="row"><Btn disabled={!why.trim()} onClick={() => { act.decideCourse(c.id, off ? 'unpublished' : 'draft', why.trim()); setOpen(false); act.toast(off ? 'Course unpublished' : 'Returned to teacher') }}>{off ? 'Unpublish' : 'Return course'}</Btn><Btn kind="line" onClick={() => setOpen(false)}>Go back</Btn></div></Modal></div>
-}
-export function AdminCourses() { const { s } = useStore(), [k, setK] = useState('all'), list = s.courses.filter((c) => c.status !== 'draft' && (k === 'all' || c.status === k)).sort((a, b) => (b.status === 'review') - (a.status === 'review')); return <div><Head level="h1" title="Courses" text="A course reaches the catalogue only after you publish it." /><div style={{ marginBottom: 24 }}><Chips value={k} onChange={setK} list={[{ id: 'all', name: 'All' }, { id: 'review', name: 'In review' }, { id: 'published', name: 'Published' }, { id: 'unpublished', name: 'Unpublished' }]} /></div>{list.length ? <div className="divide">{list.map((c) => <ReviewRow key={c.id} c={c} />)}</div> : <Empty title="No courses here" />}</div> }
-export function AdminUsers() {
-  const { s, user, act } = useStore(), [q, setQ] = useState(''), [r, setR] = useState('all'), list = s.users.filter((u) => (r === 'all' || u.role === r) && `${u.name} ${u.email}`.toLowerCase().includes(q.toLowerCase().trim()))
-  return <div className="stack l"><Head level="h1" title="Users" /><div className="row between"><Chips value={r} onChange={setR} list={[{ id: 'all', name: 'All' }, { id: 'student', name: 'Students' }, { id: 'teacher', name: 'Teachers' }, { id: 'admin', name: 'Admins' }]} /><div className="field"><input type="search" aria-label="Search users" placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} /></div></div>
-    <div className="tbl"><table><thead><tr><th>Name</th><th>Role</th><th>Joined</th><th>Status</th><th /></tr></thead><tbody>{list.map((u) => <tr key={u.id}><td><span className="strong">{u.name}</span><br /><span className="small mute">{u.email}</span></td><td>{u.id === user.id ? 'Admin (you)' : <div className="field"><select aria-label={`Role of ${u.name}`} value={u.role} onChange={(e) => { act.setUser(u.id, { role: e.target.value }); act.toast(`${u.name} is now a ${e.target.value}`) }}><Options list={[{ id: 'student', name: 'Student' }, { id: 'teacher', name: 'Teacher' }, { id: 'admin', name: 'Admin' }]} /></select></div>}</td><td style={{ whiteSpace: 'nowrap' }}>{day(u.joined)}</td><td><Badge tone={u.status === 'active' ? 'ok' : 'red'}>{u.status === 'active' ? 'Active' : 'Suspended'}</Badge></td><td>{u.id !== user.id && <button type="button" className={`link ${u.status === 'active' ? 'red' : ''}`} onClick={() => act.setUser(u.id, { status: u.status === 'active' ? 'suspended' : 'active' })}>{u.status === 'active' ? 'Suspend' : 'Restore'}</button>}</td></tr>)}{!list.length && <tr><td colSpan={5}>No users match.</td></tr>}</tbody></table></div></div>
-}
-export function AdminOrders() {
-  const { s, person, act } = useStore(), [o, setO] = useState(null)
-  return <div><Head level="h1" title="Orders" /><div className="tbl"><table><thead><tr><th>Order</th><th>Student</th><th>Items</th><th>Date</th><th className="num">Total</th><th>Status</th><th /></tr></thead><tbody>{s.orders.map((x) => <tr key={x.id}><td className="strong" style={{ whiteSpace: 'nowrap' }}>{x.id}</td><td>{person(x.uid)?.name}</td><td>{x.items.map((i) => i.title).join(', ')}</td><td style={{ whiteSpace: 'nowrap' }}>{day(x.at)}</td><td className="num">{rupees(x.total)}</td><td><Badge tone={x.status === 'paid' ? 'ok' : ''}>{x.status === 'paid' ? 'Paid' : 'Refunded'}</Badge></td><td>{x.status === 'paid' && <button type="button" className="link red" onClick={() => setO(x)}>Refund</button>}</td></tr>)}</tbody></table></div>
-    <Modal open={!!o} onClose={() => setO(null)} title={`Refund ${o?.id}?`}><p>{rupees(o?.total ?? 0)} goes back to {person(o?.uid)?.name}. They lose access to what this order bought, including progress and any certificate. This cannot be undone.</p><div className="row"><Btn kind="red" onClick={() => { act.refund(o.id); setO(null); act.toast('Order refunded') }}>Refund order</Btn><Btn kind="line" onClick={() => setO(null)}>Go back</Btn></div></Modal></div>
-}
-export function AdminCoupons() {
-  const { s, act } = useStore(), [v, f, set] = useForm({ code: '', pct: 10 }), [err, setErr] = useState({})
-  const add = (e) => { e.preventDefault(); const code = v.code.trim().toUpperCase(), p = Number(v.pct), x = {}; if (!/^[A-Z0-9]{4,16}$/.test(code)) x.code = 'Use 4 to 16 letters and numbers.'; if (!(Number.isInteger(p) && p >= 1 && p <= 90)) x.pct = 'Enter a whole number from 1 to 90.'; if (!Object.keys(x).length) { const m = act.addCoupon(code, p); if (m) x.code = m } setErr(x); if (!Object.keys(x).length) { set({ code: '', pct: 10 }); act.toast('Coupon created') } }
-  return <div className="stack l"><Head level="h1" title="Coupons" /><form className="card row" style={{ alignItems: 'start' }} onSubmit={add} noValidate><div className="grow"><Field label="Code" error={err.code}><input {...f('code')} style={{ textTransform: 'uppercase' }} /></Field></div><Field label="Percent off" error={err.pct}><input type="number" min="1" max="90" {...f('pct')} /></Field><Btn type="submit" style={{ marginTop: 32 }}>Create coupon</Btn></form><div className="tbl"><table><thead><tr><th>Code</th><th className="num">Discount</th><th>Status</th><th /></tr></thead><tbody>{s.coupons.map((c) => <tr key={c.code}><td className="strong">{c.code}</td><td className="num">{c.pct}%</td><td><Badge tone={c.active ? 'ok' : ''}>{c.active ? 'Active' : 'Off'}</Badge></td><td><button type="button" className="link" onClick={() => act.toggleCoupon(c.code)}>{c.active ? 'Turn off' : 'Turn on'}</button></td></tr>)}</tbody></table></div></div>
-}
-export function AdminMessages() { const { s, act } = useStore(); return <div><Head level="h1" title="Messages" text="Sent from the contact page." />{s.messages.length ? <div className="stack">{s.messages.map((m) => <article className="card stack s" key={m.id}><div className="row between"><h3>{m.topic}</h3><Badge tone={m.done ? 'ok' : 'gold'}>{m.done ? 'Done' : 'Open'}</Badge></div><p className="mute small">{m.name}, {m.email}, {day(m.at)} {time(m.at)}</p><p>{m.text}</p><div className="row"><a href={`mailto:${encodeURIComponent(m.email)}`}>Reply by email</a><button type="button" className="link" onClick={() => act.toggleMessage(m.id)}>{m.done ? 'Reopen' : 'Mark as done'}</button></div></article>)}</div> : <Empty title="No messages" text="Questions from the contact page arrive here." />}</div> }
+export function TeachDoubts() { const { doubts, admin } = useOwn(), [k, setK] = useState('wait'), list = doubts.filter((d) => (k === 'wait') === !d.answer); return <div><Head level="h1" title="Doubts" text={admin ? 'Questions from students in every course. Teachers usually answer their own; you can answer any of them.' : undefined} /><div style={{ marginBottom: 24 }}><Chips value={k} onChange={setK} list={[{ id: 'wait', name: 'Waiting' }, { id: 'done', name: 'Answered' }]} /></div>{list.length ? <div className="stack">{list.map((d) => <div className="card" key={d.id}><DoubtItem d={d} /></div>)}</div> : <Empty title={k === 'wait' ? 'Nothing is waiting' : 'No answers yet'} text="Questions from your students appear here." />}</div> }

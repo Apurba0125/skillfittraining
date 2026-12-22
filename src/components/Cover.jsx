@@ -1,5 +1,5 @@
-// Course covers are drawn, not photographed: a covered notebook with a name label
-// and one drawing for the subject. Add a drawing here to offer it in the course editor.
+// Course covers are drawn: a covered notebook with a name label and one drawing for the subject.
+// A course can instead have its own uploaded picture. Add a drawing here to offer it in the course editor.
 const W = '#fffefb', D = 'rgb(0 0 0 / .2)', G = '#ffd36b', R = '#ff8f7a', B = '#bcd9ff'
 const line = { fill: 'none', stroke: W, strokeWidth: 4, strokeLinecap: 'round', strokeLinejoin: 'round' }
 
@@ -20,9 +20,9 @@ export const MOTIFS = {
 export const Motif = ({ name }) => <svg viewBox="0 0 126 112" aria-hidden>{MOTIFS[name] ?? MOTIFS.code}</svg>
 
 export const Cover = ({ course }) => (
-  <div className="cover" style={{ '--c': course.color }} aria-hidden>
-    <Motif name={course.motif} />
-    <div className="tag"><b>{course.title || 'Course title'}</b><i /><i /></div>
+  <div className={`cover ${course.image?.url ? 'pic' : ''}`} style={{ '--c': course.color }} aria-hidden>
+    {course.image?.url ? <img src={course.image.url} alt="" loading="lazy" /> : <Motif name={course.motif} />}
+    {!course.image?.url && <div className="tag"><b>{course.title || 'Course title'}</b><i /><i /></div>}
   </div>
 )
 export const Desk = ({ courses }) => (

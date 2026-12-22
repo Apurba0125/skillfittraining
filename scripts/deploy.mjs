@@ -12,7 +12,7 @@ if (!repo) throw new Error(`The origin remote is not a GitHub repository: ${orig
 await build({ base: `/${repo}/`, logLevel: 'error' })
 
 // GitHub Pages only serves files. These copies let each public page open directly; 404.html covers every other address.
-const pages = ['404', 'courses', 'live', 'tests', 'plans', 'teachers', 'about', 'contact', 'verify', 'help', 'terms', 'login', 'signup']
+const pages = ['404', 'courses', 'live', 'tests', 'teachers', 'about', 'contact', 'verify', 'help', 'terms', 'login', 'signup']
 for (const p of pages) copyFileSync('dist/index.html', `dist/${p}.html`)
 writeFileSync('dist/.nojekyll', '')
 

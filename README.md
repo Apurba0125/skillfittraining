@@ -1,51 +1,99 @@
-# SkillFit Training: e-learning platform UI
+# SkillFit Training Academy: e-learning platform
 
-A React interface for an e-learning platform with student, teacher and administrator areas.
+An e-learning platform where students register with their email and mobile number, buy courses through HDFC Bank SmartGateway and learn from video lessons, notes, live classes and weekly tests. Teachers are added by the administrator. Administrators manage everything from the website's admin pages (`/admin`); super administrators can also use the Django admin panel (`/manage/`).
 
-Live demo: https://apurba0125.github.io/skillfittraining/
+| Part | Technology | Folder |
+| --- | --- | --- |
+| Website | React 19, Vite | `src/` |
+| API and admin panel | Django 5.2, Django REST framework | `backend/` |
+| Database | MySQL 8 | |
+| Payments | HDFC Bank SmartGateway (a local test page stands in until keys are set) | `backend/learning/payments.py` |
+| Codes and emails | Twilio SMS and SMTP email (printed in the server window until keys are set) | `backend/learning/messaging.py` |
 
-**This is a front end only.** Data lives in the browser (localStorage). Logins do not check passwords, payments are simulated and no email is sent. Add a server before real people use it.
+The GitHub Pages address (https://apurba0125.github.io/skillfittraining/) can only host the website, not the Django server, so the full platform runs on your computer or on a server.
 
-## Run it
+## How a student joins
 
-Needs Node.js 22 or newer.
+1. Browses the courses on the home page and catalogue.
+2. Registers: a code is sent to their email and another to their mobile number to verify both.
+3. Adds courses to the cart and pays on the HDFC payment page.
+4. The server asks HDFC for the payment status (it never trusts the browser), creates the account, opens the courses and emails the **user ID**, mobile number and password `skill@2026`.
+5. At first log in (with user ID, email or mobile) the student must choose their own password.
+
+## Run it on your computer (Windows)
+
+Needs Node.js 22+, Python 3.12+ and MySQL 8.
+
+**1. Start MySQL.** This project's MySQL listens on port 3307:
 
 ```
-npm install
-npm run dev
+"%LOCALAPPDATA%\SkillFitMySQL\mysql-8.4.9-winx64\bin\mysqld" --defaults-file="%LOCALAPPDATA%\SkillFitMySQL\my.ini"
 ```
 
-Open http://localhost:5173. On the log in page, choose Student, Teacher or Admin to try each area.
+**2. Set up the backend** (once):
+
+```
+cd backend
+py -3.12 -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+copy .env.example .env          (then fill in SECRET_KEY and the DB_ settings)
+.venv\Scripts\python manage.py migrate
+.venv\Scripts\python manage.py seed_demo      (sample departments, courses, people)
+```
+
+**3. Run both servers** in two windows, from the project folder:
+
+```
+npm run api      (Django on http://127.0.0.1:8000)
+npm run dev      (the website on http://localhost:5173)
+```
+
+Open **http://localhost:5173**. Administrators manage the platform from the website's admin pages at **http://localhost:5173/admin**. Only super administrators can also open the Django admin panel at **http://localhost:5173/manage/**; other administrators who open it are sent back to `/admin`. Create the first super administrator with `python manage.py createsuperuser` in `backend/`.
+
+Demo accounts (password `skillfit-demo`): `admin@skillfittraining.test` (an administrator, not a super administrator), `teacher@skillfittraining.test`, `student@skillfittraining.test`. On the log in page, the Student, Teacher and Admin buttons open them in one click while `DEBUG=1`.
 
 | Command | Does |
 | --- | --- |
-| `npm run dev` | Starts the app while you work on it |
-| `npm run build` | Creates the files to host, in `dist` |
-| `npm run preview` | Serves the build locally |
-| `npm run manual` | Retakes the manual's screenshots and rebuilds `docs/User manual.pdf` (needs Edge or Chrome) |
-| `npm run deploy` | Builds the app and publishes it to GitHub Pages |
+| `npm run dev` | Starts the website while you work on it |
+| `npm run api` | Starts the Django API and admin panel |
+| `npm run build` | Creates the website files to host, in `dist` |
+| `npm run manual` | Retakes the manual's screenshots and rebuilds `docs/User manual.pdf` (needs the API running and Edge or Chrome) |
+| `npm run export-demo` | Rewrites `backend/learning/fixtures/demo.json` from `src/data` |
+| `python manage.py test learning` | Runs the backend tests (in `backend/`, with MySQL running) |
+| `python manage.py seed_demo --reset` | Deletes all data and reloads the demo |
+
+## Connect the real services
+
+All keys go in `backend/.env` (see `backend/.env.example`). Restart `npm run api` after changing it.
+
+| Service | Settings | Until it is set |
+| --- | --- | --- |
+| HDFC Bank SmartGateway | `HDFC_API_KEY`, `HDFC_MERCHANT_ID`, `HDFC_CLIENT_ID`, `HDFC_BASE_URL` | A test payment page with Pay and Fail buttons (development only) |
+| Twilio SMS | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Mobile codes print in the server window and show on screen |
+| Email (SMTP) | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Emails print in the server window |
+
+- **HDFC:** start with the sandbox (`https://smartgateway.hdfcuat.bank.in`, client ID `hdfcmaster`). In the HDFC dashboard set the webhook to `<SITE_URL>/api/payments/webhook`. The return address is `<SITE_URL>/api/payments/return`; HDFC requires `https://` on the live site. Confirm the request details with HDFC's integration team during onboarding, then switch `HDFC_BASE_URL` to the live address.
+- **Twilio:** SMS to Indian numbers needs DLT registration of the sender and the message template ("… is your SkillFit Training verification code …").
 
 ## Where things are
 
 | Path | Contents |
 | --- | --- |
 | `src/App.jsx` | Every page address and who may open it |
-| `src/components/` | Reusable parts: buttons, fields, tabs, covers, cards, layout |
-| `src/pages/` | Public, account, learning, student and staff pages |
-| `src/data/` | Sample courses, tests, users and orders |
-| `src/data/seed.js` | `BRAND`: platform name, contact details, platform share |
-| `src/store.jsx` | All data and actions; replace these with API calls to add a server |
-| `src/styles.css` | Colours, type and spacing, set at the top |
+| `src/pages/` | Public, account and registration, shop (cart, payment result, purchases), learning, student and staff pages |
+| `src/store.jsx`, `src/api.js` | Loads data from the API and sends every change to it |
+| `src/components/BrandMark.jsx` | The SkillFit logo mark |
 | `src/manual.md` | The user manual, shown at `/help` and exported to PDF |
-
-`/ui-kit` shows the components in use.
+| `backend/learning/models.py` | Everything stored: departments, users, courses, lessons, tests, enrolments, orders, codes |
+| `backend/learning/api/` | The API the website uses, and the bank's return and webhook addresses |
+| `backend/learning/admin.py` | The admin panel |
+| `backend/learning/payments.py` | HDFC SmartGateway: start a payment, check its status, open the courses |
+| `backend/learning/messaging.py` | One-time codes, Twilio SMS and the emails |
 
 ## Before going live
 
-- Add a server for accounts, passwords, courses, progress and orders. The role checks here only hide pages; the server must enforce them.
-- Connect a payment gateway in `CheckoutPage`, and confirm payments on the server.
-- Host lesson videos and connect a live video service.
-- Replace the sample content and the terms page.
-- Set the host to return `index.html` for unknown addresses, so that page links work on refresh.
-
-To clear the demo data, delete this site's data in the browser.
+- Set `DEBUG=0`, a new `SECRET_KEY`, the real `ALLOWED_HOSTS`, `SITE_URL` and `FRONTEND_ORIGIN`, and serve everything over HTTPS.
+- Change every demo password, or start with an empty database and create the first administrator with `python manage.py createsuperuser`.
+- Connect HDFC, Twilio and email as above, and test a real payment in the HDFC sandbox.
+- Replace the sample content and the terms page (add your refund policy).
+- Back up the MySQL database and the `backend/media` folder (uploaded videos and notes).
