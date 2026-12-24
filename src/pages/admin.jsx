@@ -3,8 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Mail, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { day, rupees, useStore } from '../store'
 import { allLessons } from '../data/courses'
-import { Badge, Btn, Chips, Empty, Field, Head, IconBtn, Meter, Modal, Options, Stat } from '../components/ui'
+import { Avatar, Badge, Btn, Chips, Empty, Field, Head, IconBtn, Meter, Modal, Options, Stat } from '../components/ui'
 import { Cover, MOTIFS } from '../components/Cover'
+import { Portrait } from '../components/decor'
+import { ProfilePhoto } from '../components/Picture'
 
 /* The administrator's pages. Everything on the platform is managed here, inside the website.
    Only super administrators also see a link to the Django admin panel (/manage/). */
@@ -36,6 +38,7 @@ function useEdit(first) {
 const PAGES = [
   ['departments', 'Departments', 'Add, rename or remove departments and see their courses'],
   ['courses', 'Courses and prices', 'Create, edit, price, publish, return, unpublish or delete any course'],
+  ['videos', 'Videos', 'Watch the videos teachers upload, and approve or return them'],
   ['tests', 'Weekly tests', 'Write, schedule and publish tests; see results and allow a retake'],
   ['enrolments', 'Enrolments', 'Enrol a student in a course, see progress, or remove them'],
   ['payments', 'Payments', 'Every payment and its bank status; ask the bank again or resend the email'],
@@ -43,6 +46,7 @@ const PAGES = [
   ['doubts', 'Doubts', 'Answer any student’s question'],
   ['live', 'Live classes', 'Schedule or cancel classes for any course'],
   ['messages', 'Messages', 'Read and close messages from the contact page'],
+  ['chat', 'Chat answers', 'Write questions and answers for Disha, the help chat'],
 ]
 export function AdminHome() {
   const { s, act, person, dept, allOrders, enrolments } = useStore()
@@ -133,7 +137,7 @@ export function AdminCourses() {
       {list.map((c) => <tr key={c.id}>
         <td><Link className="strong" to={`/admin/courses/${c.id}`}>{c.title || 'Untitled course'}</Link><br /><span className="small mute">{person(c.teacher)?.name}, {dept(c.cat)?.name}, {allLessons(c).length} lessons</span></td>
         <td className="num"><button type="button" className="link" onClick={() => setPrice(c)} aria-label={`Change the price of ${c.title}, now ${rupees(c.price)}`}>{rupees(c.price)}</button></td>
-        <td><Badge tone={COURSE[c.status][0]}>{COURSE[c.status][1]}</Badge>{c.note && c.status !== 'published' && <p className="small mute" style={{ maxWidth: '28ch' }}>{c.note}</p>}</td>
+        <td><Badge tone={COURSE[c.status][0]}>{COURSE[c.status][1]}</Badge>{allLessons(c).some((l) => l.videoStatus === 'pending') && <p className="small"><Link to="/admin/videos">Videos to approve</Link></p>}{c.note && c.status !== 'published' && <p className="small mute" style={{ maxWidth: '28ch' }}>{c.note}</p>}</td>
         <td className="num">{c.learners.toLocaleString('en-IN')}</td>
         <td><div className="row tight" style={{ flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
           {c.status !== 'published' && <Btn size="sm" onClick={() => publish(c)}>Publish</Btn>}
@@ -240,7 +244,7 @@ export function AdminPayments() {
 /* ---------------- Users and teachers ---------------- */
 function UserForm({ u, role, onClose }) {
   const { s, user: me, act } = useStore()
-  const { v, setV, f, err, busy, run } = useEdit(u ? { name: u.name, email: u.email, mobile: u.mobile, role: u.role, department: u.department, title: u.title, bio: u.bio, super: u.super } : { name: '', email: '', mobile: '', role: role || 'teacher', department: '', title: '', bio: '', super: false })
+  const { v, setV, f, err, busy, run } = useEdit(u ? { name: u.name, email: u.email, mobile: u.mobile, role: u.role, department: u.department, title: u.title, bio: u.bio, photo: u.photo, super: u.super } : { name: '', email: '', mobile: '', role: role || 'teacher', department: '', title: '', bio: '', photo: null, super: false })
   const save = async (e) => {
     e.preventDefault()
     const r = await run(() => (u ? act.saveUser(u.id, v) : act.addUser(v)))
@@ -254,6 +258,7 @@ function UserForm({ u, role, onClose }) {
     <div className="pair"><Field label="Email" error={err.email}><input type="email" {...f('email')} /></Field><Field label="Mobile number" error={err.mobile} hint="10 digits, optional"><input inputMode="numeric" {...f('mobile')} /></Field></div>
     <div className="pair"><Field label="Role" error={err.role} hint={self ? 'You cannot change your own role' : undefined}><select disabled={self} {...f('role')}><Options list={Object.entries(ROLE).map(([id, name]) => ({ id, name }))} /></select></Field>
       <Field label="Department" hint="For teachers"><select {...f('department')}><Options list={[{ id: '', name: 'None' }, ...s.departments]} /></select></Field></div>
+    <ProfilePhoto image={v.photo} set={(photo) => setV((p) => ({ ...p, photo }))} teacher={v.role === 'teacher'} />
     {v.role === 'teacher' && <><Field label="Teaches" hint="Shown on their public page, such as “Physics for JEE”"><input maxLength={120} {...f('title')} /></Field><Field label="About them"><textarea {...f('bio')} /></Field></>}
     {me.super && v.role === 'admin' && !self && <label className="check"><input type="checkbox" checked={!!v.super} onChange={(e) => setV((p) => ({ ...p, super: e.target.checked }))} />Super administrator (can also open the Django admin panel)</label>}
     {!u && <p className="hint-box small">They get an email with their user ID and the default password. They must choose their own password the first time they log in. Students normally get their account by paying for a course.</p>}
@@ -275,7 +280,7 @@ export function AdminUsers() {
     <div className="admin-tools"><Find value={text} onChange={setText} label="Search by name, email, mobile or user ID" /></div>
     {list.length ? <div className="tbl"><table><thead><tr><th>Name</th><th>User ID</th><th>Role</th><th>Joined</th><th /></tr></thead><tbody>
       {list.slice(0, 300).map((u) => <tr key={u.id}>
-        <td><span className="strong">{u.name}</span>{u.id === me.id && <span className="small mute"> (you)</span>}<br /><span className="small mute" style={{ overflowWrap: 'anywhere' }}>{u.email}</span><div className="row tight" style={{ marginTop: 4 }}>{u.super && <Badge tone="blue">Super administrator</Badge>}{u.status !== 'active' && <Badge tone="red">Suspended</Badge>}{u.mustChange && <Badge tone="gold">Has not set a password</Badge>}</div></td>
+        <td>{u.role === 'teacher' ? <Portrait id={u.id} size={40} /> : u.photo && <Avatar name={u.name} photo={u.photo} />}<span className="strong">{u.name}</span>{u.id === me.id && <span className="small mute"> (you)</span>}<br /><span className="small mute" style={{ overflowWrap: 'anywhere' }}>{u.email}</span><div className="row tight" style={{ marginTop: 4 }}>{u.super && <Badge tone="blue">Super administrator</Badge>}{u.status !== 'active' && <Badge tone="red">Suspended</Badge>}{u.mustChange && <Badge tone="gold">Has not set a password</Badge>}</div></td>
         <td><span className="strong">{u.code}</span>{u.mobile && <><br /><span className="small mute">{u.mobile}</span></>}</td>
         <td>{ROLE[u.role]}{u.department && <><br /><span className="small mute">{dept(u.department)?.name}</span></>}</td>
         <td style={{ whiteSpace: 'nowrap' }}>{day(u.joined)}</td>
@@ -310,5 +315,36 @@ export function AdminMessages() {
       <div className="row"><a className="btn sm line" href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.topic}`)}`}><Mail size={18} aria-hidden />Reply to {m.email}</a>
         <Btn size="sm" kind={m.done ? 'soft' : ''} onClick={async () => { const r = await act.messageDone(m.id, !m.done); if (!r.error) act.toast(m.done ? 'Message reopened' : 'Marked as done') }}>{m.done ? 'Reopen' : 'Mark as done'}</Btn></div>
     </article>)}</div> : <Empty title={k === 'open' ? 'No open messages' : 'Nothing here yet'} text="Messages from the contact page appear here." />}
+  </div>
+}
+
+/* ---------------- Questions and answers for the help chat ---------------- */
+function ChatForm({ x, onClose }) {
+  const { act } = useStore(), { v, setV, f, err, busy, run } = useEdit({ question: x.question ?? '', keywords: x.keywords ?? '', answer: x.answer ?? '', button: x.button ?? false, active: x.active ?? true })
+  const save = async (e) => { e.preventDefault(); const r = await run(() => act.saveChat(x.id, v), 'question'); if (!r.error) { act.toast(x.id ? 'Answer saved' : 'Question added'); onClose() } }
+  const tick = (k) => ({ type: 'checkbox', checked: v[k], onChange: (e) => setV((p) => ({ ...p, [k]: e.target.checked })) })
+  return <form className="stack" onSubmit={save} noValidate>
+    <Field label="Question" error={err.question} hint="As a visitor would ask it, such as “Do you have a hostel?”"><input maxLength={200} {...f('question')} /></Field>
+    <Field label="Answer" error={err.answer}><textarea rows={5} maxLength={2000} {...f('answer')} /></Field>
+    <Field label="Other words (optional)" hint="Separated by commas, such as “room, stay”. Any question with one of these words gets this answer."><input maxLength={300} {...f('keywords')} /></Field>
+    <label className="check"><input {...tick('button')} />Show the question as a button in the chat</label>
+    <label className="check"><input {...tick('active')} />Use this answer in the chat</label>
+    <div className="row"><Btn type="submit" disabled={busy}>{x.id ? 'Save answer' : 'Add question'}</Btn><Btn kind="line" onClick={onClose}>Cancel</Btn></div>
+  </form>
+}
+export function AdminChat() {
+  const { s, act } = useStore(), [edit, setEdit] = useState(null), [del, setDel] = useState(null), [text, setText] = useState('')
+  const list = s.chat.filter((x) => has(text, x.question, x.keywords, x.answer))
+  return <div className="stack l">
+    <Head level="h1" title="Chat answers" text="Write questions and answers for Disha, the help chat. Your answers come before her built-in ones."><Btn icon={Plus} onClick={() => setEdit({})}>Add a question</Btn></Head>
+    {s.chat.length > 0 && <div className="admin-tools"><Find value={text} onChange={setText} label="Search questions and answers" /></div>}
+    {list.length ? <div className="stack">{list.map((x) => <article key={x.id} className="card stack s">
+      <div className="row between" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}><h2 className="h4">{x.question}</h2><div className="row tight" style={{ flexWrap: 'nowrap' }}><IconBtn label={`Edit ${x.question}`} icon={Pencil} onClick={() => setEdit(x)} /><IconBtn label={`Delete ${x.question}`} icon={Trash2} onClick={() => setDel(x)} /></div></div>
+      <p style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{x.answer}</p>
+      {x.keywords && <p className="small mute">Other words: {x.keywords}</p>}
+      {(x.button || !x.active) && <div className="row tight">{x.button && <Badge tone="blue">Button</Badge>}{!x.active && <Badge>Not in use</Badge>}</div>}
+    </article>)}</div> : s.chat.length ? <Empty title="Nothing matches" text="Try another search." /> : <Empty title="No questions yet" text="Disha already answers questions about courses, prices, payments and more. Add anything else people ask."><Btn onClick={() => setEdit({})}>Add a question</Btn></Empty>}
+    <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Edit this answer' : 'Add a question'}>{edit && <ChatForm x={edit} onClose={() => setEdit(null)} />}</Modal>
+    <Confirm open={!!del} title="Delete this question?" yes="Delete question" onClose={() => setDel(null)} onYes={async () => { const r = await act.removeChat(del.id); setDel(null); if (!r.error) act.toast('Question deleted') }}><p>“{del?.question}” and its answer are removed from the chat. This cannot be undone.</p></Confirm>
   </div>
 }

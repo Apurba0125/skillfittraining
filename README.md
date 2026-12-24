@@ -8,7 +8,7 @@ An e-learning platform where students register with their email and mobile numbe
 | API and admin panel | Django 5.2, Django REST framework | `backend/` |
 | Database | MySQL 8 | |
 | Payments | HDFC Bank SmartGateway (a local test page stands in until keys are set) | `backend/learning/payments.py` |
-| Codes and emails | Twilio SMS and SMTP email (printed in the server window until keys are set) | `backend/learning/messaging.py` |
+| Codes and emails | Fast2SMS and SMTP email (printed in the server window until keys are set) | `backend/learning/messaging.py` |
 
 The GitHub Pages address (https://apurba0125.github.io/skillfittraining/) can only host the website, not the Django server, so the full platform runs on your computer or on a server.
 
@@ -69,11 +69,11 @@ All keys go in `backend/.env` (see `backend/.env.example`). Restart `npm run api
 | Service | Settings | Until it is set |
 | --- | --- | --- |
 | HDFC Bank SmartGateway | `HDFC_API_KEY`, `HDFC_MERCHANT_ID`, `HDFC_CLIENT_ID`, `HDFC_BASE_URL` | A test payment page with Pay and Fail buttons (development only) |
-| Twilio SMS | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Mobile codes print in the server window and show on screen |
+| Fast2SMS | `FAST2SMS_API_KEY`, `FAST2SMS_ROUTE`, and the IDs for that route | Mobile codes print in the server window and show on screen |
 | Email (SMTP) | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Emails print in the server window |
 
 - **HDFC:** start with the sandbox (`https://smartgateway.hdfcuat.bank.in`, client ID `hdfcmaster`). In the HDFC dashboard set the webhook to `<SITE_URL>/api/payments/webhook`. The return address is `<SITE_URL>/api/payments/return`; HDFC requires `https://` on the live site. Confirm the request details with HDFC's integration team during onboarding, then switch `HDFC_BASE_URL` to the live address.
-- **Twilio:** SMS to Indian numbers needs DLT registration of the sender and the message template ("… is your SkillFit Training verification code …").
+- **Fast2SMS:** set `FAST2SMS_ROUTE` to `otp` (OTP API, with `FAST2SMS_OTP_ID`), `dlt` (with `FAST2SMS_SENDER_ID` and `FAST2SMS_MESSAGE_ID`; the approved template must have one variable, the code) or `q` (Quick SMS, only the API key). Fast2SMS needs one recharge of ₹100 or more before the API works. If a message is refused, the reason is in the server window.
 
 ## Where things are
 
@@ -83,17 +83,22 @@ All keys go in `backend/.env` (see `backend/.env.example`). Restart `npm run api
 | `src/pages/` | Public, account and registration, shop (cart, payment result, purchases), learning, student and staff pages |
 | `src/store.jsx`, `src/api.js` | Loads data from the API and sends every change to it |
 | `src/components/BrandMark.jsx` | The SkillFit logo mark |
-| `src/manual.md` | The user manual, shown at `/help` and exported to PDF |
+| `src/manual.md` | The user manual. Each role sees its own sections in its panel (`/student/help`, `/teach/help`, `/admin/help`); visitors see the student part at `/help`; `/help?for=all` has all of it, for the PDF |
 | `backend/learning/models.py` | Everything stored: departments, users, courses, lessons, tests, enrolments, orders, codes |
 | `backend/learning/api/` | The API the website uses, and the bank's return and webhook addresses |
 | `backend/learning/admin.py` | The admin panel |
 | `backend/learning/payments.py` | HDFC SmartGateway: start a payment, check its status, open the courses |
-| `backend/learning/messaging.py` | One-time codes, Twilio SMS and the emails |
+| `backend/learning/messaging.py` | One-time codes, Fast2SMS and the emails |
 
 ## Before going live
 
 - Set `DEBUG=0`, a new `SECRET_KEY`, the real `ALLOWED_HOSTS`, `SITE_URL` and `FRONTEND_ORIGIN`, and serve everything over HTTPS.
 - Change every demo password, or start with an empty database and create the first administrator with `python manage.py createsuperuser`.
-- Connect HDFC, Twilio and email as above, and test a real payment in the HDFC sandbox.
+- Connect HDFC, Fast2SMS and email as above, and test a real payment in the HDFC sandbox.
 - Replace the sample content and the terms page (add your refund policy).
 - Back up the MySQL database and the `backend/media` folder (uploaded videos and notes).
+
+
+
+
+

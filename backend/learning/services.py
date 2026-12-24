@@ -1,7 +1,7 @@
 """Rules shared by the Django admin and the website API, so both behave the same way."""
 from django.utils import timezone
 
-from .models import Course, Enrolment, Notification, User
+from .models import Course, Enrolment, Lesson, Notification, User
 
 
 def notify(users, text, link=''):
@@ -30,6 +30,18 @@ def course_status_changed(course, old_status, why=''):
         notify([course.teacher], text, '/teach/courses')
     if course.status == Course.Status.REVIEW:
         notify(admins(), f'{course.teacher.name} sent {course.title} for review.', '/admin/courses?status=review')
+
+
+def videos_waiting(course, n):
+    """Tell administrators about new videos to approve. Drafts are checked when the course is sent for review."""
+    if course.status != Course.Status.DRAFT:
+        notify(admins(), f'{course.teacher.name} added {"a video" if n == 1 else f"{n} videos"} to {course.title}. Check and approve.', '/admin/videos')
+
+
+def video_checked(lesson):
+    ok = lesson.video_status == Lesson.VideoStatus.APPROVED
+    why = f': {lesson.video_note}' if lesson.video_note else '.'
+    notify([lesson.course.teacher], f'The video of “{lesson.title}” in {lesson.course.title} was ' + ('approved.' if ok else 'returned' + why), '/teach/videos')
 
 
 def test_published(test):

@@ -55,7 +55,7 @@ export const seedState = () => ({
     u1: {
       'mechanics-jee': progress('mechanics-jee', 4, 21),
       'database-systems': progress('database-systems', 2, 12),
-      'python-first-steps': { ...progress('python-first-steps', 7, 70), completedAt: daysAgo(30), cert: 'SC-7F3A91' },
+      'python-first-steps': { ...progress('python-first-steps', 7, 70), completedAt: daysAgo(30), cert: 'SFS649126' },
     },
     u2: { 'mechanics-jee': progress('mechanics-jee', 6, 40) },
     u3: { 'data-structures': progress('data-structures', 3, 25) },

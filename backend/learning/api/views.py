@@ -1,4 +1,5 @@
 """The website's API. Every change returns the updated state, so the pages always show what is stored."""
+import math
 import re
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -20,9 +21,10 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
 from .. import messaging, payments, services
-from ..auth import find_user
-from ..models import (IMAGE_TYPES, VIDEO_TYPES, NOTES_TYPES, Attempt, ContactMessage, Course, Department, Doubt, Enrolment, Lesson, LiveClass, Module,
-                      Notification, Order, Question, Reminder, Review, SavedCourse, StudentNote, Upload, User, WeeklyTest, normalise_mobile)
+from ..auth import by_code, find_user
+from ..models import (IMAGE_TYPES, VIDEO_TYPES, NOTES_TYPES, Attempt, ContactMessage, Course, Department, Doubt, Enrolment, Lesson, LiveClass, Module, ModuleQuiz,
+                      Notification, Order, Question, QuizAttempt, QuizQuestion, Reminder, Review, SavedCourse, StudentNote, Upload, User, WatchRecord, WeeklyTest,
+                      normalise_mobile)
 from ..models import is_image
 from .state import build_state, order_json
 
@@ -42,7 +44,7 @@ class Throttle(SimpleRateThrottle):
         return self.cache_format % {'scope': self.scope, 'ident': self.get_ident(request)}
 
 
-THROTTLES = {name: type(f'{name.title()}Throttle', (Throttle,), {'scope': name}) for name in ('auth', 'contact', 'otp', 'pay')}
+THROTTLES = {name: type(f'{name.title()}Throttle', (Throttle,), {'scope': name}) for name in ('auth', 'contact', 'otp', 'pay', 'verify')}
 
 
 def api(methods, throttle=None):
@@ -268,6 +270,8 @@ def profile(request):
     u.name = name[:120]
     if u.is_teacher or u.is_admin:
         u.title, u.bio = (d.get('title') or '')[:120], d.get('bio') or ''
+    if 'photo' in d:
+        attach(request, u, 'photo', d['photo'], 'photo')
     u.save()
     return ok(request)
 
@@ -413,6 +417,86 @@ def lesson_of(course, lesson_id):
     return get(Lesson, pk=lesson_id, module__course=course, what='The lesson')
 
 
+def certify(e):
+    if e.check_complete():
+        services.notify([e.student], f'Your certificate for {e.course.title} is ready.', '/student/certificates')
+
+
+def finish_lesson(e, lesson):
+    e.completed_lessons.add(lesson)
+    certify(e)
+
+
+def number(v):
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return 0.0
+    return x if math.isfinite(x) and x > 0 else 0.0
+
+
+def merged(ranges, length):
+    """Tidy [from, to] pairs: inside the video, in order, with overlapping ones joined."""
+    out = []
+    for a, b in sorted((min(number(r[0]), length), min(number(r[1]), length)) for r in ranges if isinstance(r, (list, tuple)) and len(r) == 2):
+        if b <= a:
+            continue
+        if out and a <= out[-1][1] + 0.5:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([round(a, 1), round(b, 1)])
+    return out
+
+
+def watch(request, e, lesson):
+    """The player reports the parts it has played. The lesson is complete at WATCH_PERCENT. Sending the same parts again is harmless."""
+    if not lesson.has_video or lesson.waiting:
+        fail('This lesson has no video to watch yet.', 403)
+    length = float(lesson.video_seconds or min(number(request.data.get('duration')), 86400))
+    ranges = request.data.get('ranges')
+    now = timezone.now()
+    with transaction.atomic():
+        w, _ = WatchRecord.objects.select_for_update().get_or_create(enrolment=e, lesson=lesson, defaults={'updated_at': now})
+        if length and isinstance(ranges, list):
+            parts = merged([*w.ranges, *ranges[:500]], length)
+            seconds = sum(b - a for a, b in parts)
+            # Nobody can watch faster than double speed, so a bigger jump is not believed (yet)
+            if seconds - w.seconds <= min((now - w.updated_at).total_seconds(), 1800) * 2.1 + 5:
+                w.ranges, w.seconds, w.percent, w.updated_at = parts[:500], seconds, min(100, int(seconds / length * 100 + 0.5)), now
+        w.position = min(number(request.data.get('at')), length or 0)
+        w.save()
+    if w.percent >= settings.WATCH_PERCENT and not e.completed_lessons.filter(pk=lesson.pk).exists():
+        finish_lesson(e, lesson)
+        return ok(request, watched=w.percent, done=True)
+    return Response({'watched': w.percent})
+
+
+@api(['POST'])
+@handled
+def submit_quiz(request, slug, pk):
+    """A try at a module quiz. Passing opens the next module; the right answers are shown only after passing."""
+    u = me(request, 'student')
+    c = get(Course, slug=slug, what='The course')
+    e = enrolment(u, c)
+    m = get(Module, pk=pk, course=c, what='The module')
+    step = e.steps()[m.pk]
+    if not m.has_quiz:
+        fail('This module has no quiz.', 404)
+    if step['passed']:
+        fail('You have already passed this quiz.', 409)
+    if not step['ready']:
+        fail('Complete every lesson of this module first.', 403)
+    raw, n = request.data.get('answers'), m.quiz.questions.count()
+    raw = raw if isinstance(raw, list) else []
+    answers = [(x if type(x) is int and 0 <= x <= 3 else None) for x in raw[:n]] + [None] * max(0, n - len(raw))
+    r = m.quiz.score(answers)
+    passed = r['score'] >= m.quiz.pass_marks
+    QuizAttempt.objects.create(enrolment=e, module=m, answers=answers, score=r['score'], top=r['top'], passed=passed)
+    if passed:
+        certify(e)
+    return ok(request, result={'right': r['right'], 'count': r['count'], 'score': float(r['score']), 'top': float(r['top']), 'passed': passed})
+
+
 @api(['POST'])
 @handled
 def lesson_progress(request, slug):
@@ -421,13 +505,23 @@ def lesson_progress(request, slug):
     e = enrolment(u, c)
     lesson = lesson_of(c, request.data.get('lesson'))
     action = request.data.get('action')
+    if action in ('open', 'done', 'watch') and not e.steps()[lesson.module_id]['open']:
+        fail('Finish the module before this one and pass its quiz first.', 403)
+    if action == 'watch':
+        return watch(request, e, lesson)
     if action == 'open':
         e.last_lesson = lesson
         e.save(update_fields=['last_lesson'])
-    elif action in ('done', 'undo'):
-        (e.completed_lessons.add if action == 'done' else e.completed_lessons.remove)(lesson)
-        if action == 'done' and e.check_complete():
-            services.notify([u], f'Your certificate for {c.title} is ready.', '/student/certificates')
+    elif action == 'done':
+        if lesson.waiting:
+            fail('The video of this lesson is not ready yet.', 403)
+        if lesson.has_video and not e.completed_lessons.filter(pk=lesson.pk).exists():
+            w = e.watched.filter(lesson=lesson).first()
+            if not w or w.percent < settings.WATCH_PERCENT:
+                fail(f'Watch at least {settings.WATCH_PERCENT}% of the video first. You have watched {w.percent if w else 0}%.', 403)
+        finish_lesson(e, lesson)
+    elif action == 'undo':
+        e.completed_lessons.remove(lesson)
     elif action == 'note':
         StudentNote.objects.update_or_create(enrolment=e, lesson=lesson, defaults={'text': (request.data.get('text') or '')[:20000]})
     else:
@@ -527,13 +621,17 @@ def contact(request):
     return ok(request)
 
 
-@api(['GET'])
+@api(['GET'], throttle='verify')  # IDs are short, so nobody may try a lot of them
 @handled
 def verify(request, cert):
-    e = Enrolment.objects.filter(certificate_id=cert.strip().upper()).select_related('student', 'course').first()
-    if not e:
+    """The ID is the student's user ID, so it answers with every certificate they hold. Older certificates have an ID of their own."""
+    held = Enrolment.objects.filter(certificate_id__isnull=False).select_related('student', 'course').order_by('-completed_at')
+    u = by_code(cert)
+    found = list(held.filter(student=u) if u else held.filter(certificate_id=cert.strip().upper()))
+    if not found:
         fail('No certificate has this ID.', 404)
-    return Response({'id': e.certificate_id, 'name': e.student.name, 'course': e.course.title, 'courseId': e.course.slug, 'date': e.completed_at.isoformat()})
+    return Response({'id': cert.strip().upper(), 'name': found[0].student.name,
+                     'certificates': [{'course': e.course.title, 'courseId': e.course.slug, 'date': e.completed_at.isoformat()} for e in found]})
 
 
 # ---------------------------------------------------------------- Teachers (administrators can do all of this too)
@@ -542,20 +640,25 @@ def verify(request, cert):
 @parser_classes([MultiPartParser, FormParser])
 @handled
 def upload(request):
-    u = me(request, 'teacher')
     f, kind = request.FILES.get('file'), request.data.get('kind')
-    if not f or kind not in ('video', 'notes', 'cover'):
+    u = me(request) if kind == 'photo' else me(request, 'teacher')  # everyone may have a profile photo
+    if not f or kind not in ('video', 'notes', 'cover', 'photo'):
         fail('Choose a file.')
     ext = f.name.rsplit('.', 1)[-1].lower() if '.' in f.name else ''
     allowed, mb, wrong = {
         'video': (VIDEO_TYPES, settings.MAX_VIDEO_MB, 'Choose a video file, such as MP4 or WebM.'),
         'notes': (NOTES_TYPES, settings.MAX_NOTES_MB, 'Choose a PDF, document, slides, text or image file.'),
         'cover': (IMAGE_TYPES, settings.MAX_COVER_MB, 'Choose a PNG, JPG or WebP picture.'),
+        'photo': (IMAGE_TYPES, settings.MAX_COVER_MB, 'Choose a PNG, JPG or WebP picture.'),
     }[kind]
-    if ext not in allowed or (kind == 'cover' and not is_image(f)):
+    if ext not in allowed or (kind in ('cover', 'photo') and not is_image(f)):
         fail(wrong)
     if f.size > mb * 1024 * 1024:
         fail(f'Choose a file under {mb} MB.')
+    if kind == 'photo' and not u.is_admin:  # drop photos they chose earlier but never saved
+        for old in Upload.objects.filter(owner=u, kind='photo'):
+            old.file.delete(save=False)
+            old.delete()
     up = Upload.objects.create(owner=u, kind=kind, file=f, name=f.name[:200])
     return Response({'upload': up.token, 'id': up.token, 'name': up.name, 'size': f.size, 'type': f.content_type, 'url': request.build_absolute_uri(up.file.url)})
 
@@ -565,7 +668,7 @@ def lines(v):
 
 
 def attach(request, lesson, field, ref, kind):
-    """Keep, replace or remove a lesson's file, as the course editor asked."""
+    """Keep, replace or remove the file of a lesson, course or teacher, as the form asked."""
     current = getattr(lesson, field)
     if ref is None:
         if current:
@@ -579,6 +682,75 @@ def attach(request, lesson, field, ref, kind):
             current.delete(save=False)
         setattr(lesson, field, up.file.name)
         up.delete()  # the file now belongs to the lesson
+
+
+def set_video(request, les, url, ref, seconds):
+    """Give a lesson its video. A teacher's new video waits for an administrator. Returns True when the video changed."""
+    before = (les.video_file.name or '', les.video_url)
+    attach(request, les, 'video_file', ref, 'video')
+    les.video_url = '' if les.video_file else (url or '').strip()
+    seconds = min(int(number(seconds) + 0.5), 86400) or None
+    changed = before != (les.video_file.name or '', les.video_url)
+    if changed:
+        les.video_status = Lesson.VideoStatus.APPROVED if request.user.is_admin else Lesson.VideoStatus.PENDING
+        les.video_note, les.video_seconds = '', seconds
+        if les.pk:
+            WatchRecord.objects.filter(lesson=les).delete()  # parts of the old video
+    elif les.has_video and not les.video_seconds:
+        les.video_seconds = seconds
+    return changed and les.has_video
+
+
+def check_quiz(d, name):
+    """The problem with a quiz that students are about to get, or nothing."""
+    each, need, qs = dec(d.get('marks')), dec(d.get('pass')), d.get('questions') or []
+    for i, q in enumerate(qs):
+        opts = [str(o).strip() for o in (q.get('o') or [])][:4]
+        if not str(q.get('q') or '').strip() or len(opts) < 4 or not all(opts):
+            fail(f'{name}, quiz question {i + 1}: write the question and all four options.', field='mods')
+        if len({o.lower() for o in opts}) < 4:
+            fail(f'{name}, quiz question {i + 1}: the four options must be different.', field='mods')
+    if each is None or not Decimal('0.25') <= each <= 100:
+        fail(f'{name}: give each right answer from 0.25 to 100 marks.', field='mods')
+    if need is None or not 0 < need <= each * len(qs):
+        fail(f'{name}: the marks needed to pass must be above 0 and no more than the total, {(each * len(qs)).normalize():f}.', field='mods')
+
+
+def save_quiz(mod, d):
+    qs = (d or {}).get('questions') or []
+    if not qs:
+        ModuleQuiz.objects.filter(module=mod).delete()
+        return
+    each, need = dec(d.get('marks')), dec(d.get('pass'))
+    quiz, _ = ModuleQuiz.objects.update_or_create(module=mod, defaults={
+        'marks_each': each if each is not None and Decimal('0.25') <= each <= 100 else Decimal('1'),
+        'pass_marks': need if need is not None and 0 < need <= 9999 else Decimal('1')})
+    quiz.questions.all().delete()
+    for i, q in enumerate(qs[:100]):
+        o = [str(x).strip()[:300] for x in (q.get('o') or [])] + [''] * 4
+        QuizQuestion.objects.create(quiz=quiz, order=i, text=str(q.get('q') or '').strip(), option_a=o[0], option_b=o[1], option_c=o[2], option_d=o[3],
+                                    correct='ABCD'[q['a'] if q.get('a') in (0, 1, 2, 3) else 0], explanation=str(q.get('why') or '').strip())
+
+
+@api(['POST'])
+@handled
+def lesson_video(request, pk):
+    """Add, replace or remove the video of one lesson, without opening the whole course."""
+    u, d = me(request, 'teacher'), request.data
+    les = get(Lesson, pk=pk, what='The lesson')
+    if not is_staff_of(u, les.course):
+        fail('You can only change your own courses.', 403)
+    url = (d.get('video') or '').strip()
+    if url and not is_url(url):
+        fail('The link must start with http:// or https://.', field='video')
+    with transaction.atomic():
+        changed = set_video(request, les, url, d.get('videoFile'), d.get('seconds'))
+        if changed and les.video_seconds:
+            les.minutes = max(1, min(math.ceil(les.video_seconds / 60), 600))
+        les.save()
+    if changed and not u.is_admin:
+        services.videos_waiting(les.course, 1)
+    return ok(request)
 
 
 @api(['POST'])
@@ -612,6 +784,15 @@ def save_course(request, slug=None):
             fail('Add at least one thing students will learn.', field='out')
         if not all_lessons or any(not (m.get('title') or '').strip() for m in modules) or any(not (l.get('title') or '').strip() or not int(l.get('min') or 0) > 0 for l in all_lessons):
             fail('Every module needs a name, and every lesson needs a title and a length above 0.', field='mods')
+        # Every module needs a quiz before the course goes to students. Modules published before quizzes existed may stay without one.
+        entering = send or not c or c.status not in (Course.Status.PUBLISHED, Course.Status.UNPUBLISHED)
+        for i, m in enumerate(modules):
+            was = c.modules.filter(pk=m['id']).first() if c and str(m.get('id', '')).isdigit() else None
+            name, quiz = f'Module {i + 1}', m.get('quiz', {} if not was else None)
+            if quiz and quiz.get('questions'):
+                check_quiz(quiz, name)
+            elif entering and not (was and was.has_quiz and 'quiz' not in m) or not was or (was.has_quiz and 'quiz' in m):
+                fail(f'{name} needs a quiz with at least one question. Students must pass it to go on.', field='mods')
     if any(l.get('video') and not is_url(l['video']) for l in all_lessons):
         fail('Video links must start with http:// or https://.', field='mods')
 
@@ -640,13 +821,15 @@ def save_course(request, slug=None):
             c.price = price.quantize(Decimal('0.01'))
         c.save()
 
-        keep_modules = []
+        keep_modules, new_videos = [], 0
         for mi, m in enumerate(modules):
             mod = Module.objects.filter(pk=m.get('id'), course=c).first() if str(m.get('id', '')).isdigit() else None
             mod = mod or Module(course=c)
             mod.title, mod.order = (m.get('title') or f'Module {mi + 1}').strip()[:120], mi
             mod.save()
             keep_modules.append(mod.pk)
+            if 'quiz' in m:
+                save_quiz(mod, m['quiz'])
             keep_lessons = []
             for li, l in enumerate(m.get('lessons') or []):
                 les = Lesson.objects.filter(pk=l.get('id'), module__course=c).first() if str(l.get('id', '')).isdigit() else None
@@ -654,11 +837,9 @@ def save_course(request, slug=None):
                 les.module, les.order = mod, li
                 les.title = (l.get('title') or '').strip()[:160] or f'Lesson {li + 1}'
                 les.minutes = max(1, min(int(l.get('min') or 1), 600))
-                les.video_url, les.notes = (l.get('video') or '').strip(), l.get('notes') or ''
-                attach(request, les, 'video_file', l.get('videoFile'), 'video')
+                les.notes = l.get('notes') or ''
+                new_videos += set_video(request, les, l.get('video'), l.get('videoFile'), l.get('videoSeconds'))
                 attach(request, les, 'notes_file', l.get('notesFile'), 'notes')
-                if les.video_file:
-                    les.video_url = ''
                 les.save()
                 keep_lessons.append(les.pk)
             for gone in mod.lessons.exclude(pk__in=keep_lessons):
@@ -671,6 +852,8 @@ def save_course(request, slug=None):
                 les.notes_file.delete(save=False)
             gone.delete()
         services.course_status_changed(c, old, c.admin_note)
+        if new_videos and not u.is_admin and c.status == old:  # sending for review already tells them
+            services.videos_waiting(c, new_videos)
     return ok(request, course=c.slug)
 
 

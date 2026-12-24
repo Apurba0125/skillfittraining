@@ -8,7 +8,7 @@ import { dayName } from './bits'
 import { Guide } from './Guide'
 
 /* The help chat. It answers from the website's own data (courses, prices, teachers, departments, live classes)
-   and the rules written here, so it needs no outside service and nothing typed leaves the website. */
+   the answers administrators write (Admin > Chat answers) and the rules written here, so it needs no outside service and nothing typed leaves the website. */
 
 const QUICK = ['How do I enrol?', 'Price list', 'Teachers', 'Departments', 'Payments', 'Certificates', 'Rules and terms', 'Contact']
 const n_ = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
@@ -47,7 +47,7 @@ const TOPICS = [
     links: [['/tests', 'How weekly tests work']],
   }) },
   { id: 'cert', keys: ['certificate', 'certificates', 'certification', 'certified', 'verify', 'verification'], say: () => ({
-    text: 'Complete every lesson of a course and your certificate appears under Certificates in your dashboard. It shows your name and an ID that anyone can check on our Verify page.',
+    text: 'Watch the lessons, pass the quiz at the end of each module, and your certificate appears under Certificates in your dashboard. It shows your name and your user ID, which anyone can check on our Verify page.',
     links: [['/verify', 'Verify a certificate']],
   }) },
   { id: 'pay', keys: ['payment', 'payments', 'pay', 'upi', 'card', 'net banking', 'netbanking', 'hdfc', 'gateway', 'paid', 'failed', 'transaction', 'receipt', 'invoice', 'emi'], say: () => ({
@@ -105,7 +105,28 @@ function findCourse(q, published) {
 }
 const findTeacher = (q, teachers) => teachers.find((t) => words(t.name).some((w) => w.length > 2 && q.set.has(w)))
 
+// Questions and answers written by administrators. These work in any language.
+const SMALL = new Set('a an and any are at be can could do does for from get have has how i in is it me my of on or our please tell that the there this to we what when where which who will with would you your'.split(' '))
+const terms = (t) => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean)
+const same = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)))
+// The written answer that fits best. `sure` means it comes before the built-in topics.
+function findWritten(text, list) {
+  const typed = terms(text), line = ` ${typed.join(' ')} `, mine = typed.filter((w) => !SMALL.has(w))
+  let best = null, top = 0
+  for (const x of list) {
+    const all = terms(x.question), main = all.filter((w) => !SMALL.has(w))
+    const hit = main.filter((w) => mine.some((m) => same(w, m))).length
+    const key = x.keywords.split(',').map((k) => terms(k).join(' ')).some((k) => k && line.includes(` ${k} `))
+    const covers = hit / (main.length || 1), partly = mine.length ? mine.filter((m) => main.some((w) => same(w, m))).length / mine.length : 0
+    const score = all.join(' ') === typed.join(' ') ? 4 : key ? 2 + covers : covers >= 0.6 ? 1 + covers : partly >= 0.6 ? partly / 2 : 0
+    if (score > top) { best = x; top = score }
+  }
+  return best && { text: best.answer, sure: top > 1 }
+}
+
 export function answer(text, d) {
+  const written = findWritten(text, d.written)
+  if (written?.sure) return { text: written.text }
   const q = { text: ` ${words(text).join(' ')} `, set: new Set(words(text)) }
   const topic = TOPICS.map((t) => ({ t, n: t.keys.filter((k) => has(q, [k])).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0]?.t
   const c = findCourse(q, d.published), teacher = findTeacher(q, d.teachers)
@@ -119,6 +140,7 @@ export function answer(text, d) {
     return { text: `${teacher.name}${teacher.title ? `, ${teacher.title}` : ''}. ${teacher.bio || ''}`.trim(), items: cs.map((x) => [`/courses/${x.id}`, x.title, rupees(x.price)]), links: [[`/teachers/${teacher.id}`, `About ${teacher.name.split(' ')[0]}`]] }
   }
   if (topic) return topic.say(q, d)
+  if (written) return { text: written.text }
   return { text: 'Sorry, I am not sure about that. Try one of these topics, or ask our team on the contact page.', quick: true, links: [['/contact', 'Contact us']] }
 }
 
@@ -144,7 +166,8 @@ export default function HelpChat() {
   useEffect(() => { if (open) { end.current?.scrollIntoView({ block: 'end' }); input.current?.focus({ preventScroll: true }) } }, [open, msgs])
   useEffect(() => setOpen(false), [loc.pathname])
   const teachers = s.users.filter((u) => u.role === 'teacher' && u.status === 'active' && published.some((c) => c.teacher === u.id))
-  const data = { published, teachers, depts: s.departments, live: s.live, person, dept, coursesOf: (t) => published.filter((c) => c.teacher === t.id) }
+  const written = (s.chat ?? []).filter((x) => x.active), quick = [...QUICK, ...written.filter((x) => x.button).map((x) => x.question)]
+  const data = { written, published, teachers, depts: s.departments, live: s.live, person, dept, coursesOf: (t) => published.filter((c) => c.teacher === t.id) }
   const ask = (q) => { const t = q.trim(); if (!t) return; setMsgs((m) => [...m, { from: 'me', text: t }, { from: 'bot', ...answer(t, data) }]); setText('') }
   const close = () => { setOpen(false); btn.current?.focus() }
   return <>
@@ -156,11 +179,11 @@ export default function HelpChat() {
           {m.steps && <ol>{m.steps.map((x) => <li key={x}>{x}</li>)}</ol>}
           {m.items?.length > 0 && <ul className="msg-list">{m.items.map(([to, a, b]) => <li key={to + a}><Link to={to}>{a}</Link><span>{b}</span></li>)}</ul>}
           {m.links && <div className="msg-links">{m.links.map(([to, a]) => <Link key={to} to={to}>{a}</Link>)}</div>}
-          {m.quick && i === msgs.length - 1 && <div className="chat-quick">{QUICK.map((x) => <button key={x} type="button" onClick={() => ask(x)}>{x}</button>)}</div>}
+          {m.quick && i === msgs.length - 1 && <div className="chat-quick">{quick.map((x) => <button key={x} type="button" onClick={() => ask(x)}>{x}</button>)}</div>}
         </div>)}
         <div ref={end} />
       </div>
-      {!msgs[msgs.length - 1].quick && <div className="chat-quick row-scroll">{QUICK.map((x) => <button key={x} type="button" onClick={() => ask(x)}>{x}</button>)}</div>}
+      {!msgs[msgs.length - 1].quick && <div className="chat-quick row-scroll">{quick.map((x) => <button key={x} type="button" onClick={() => ask(x)}>{x}</button>)}</div>}
       <form onSubmit={(e) => { e.preventDefault(); ask(text) }}><input ref={input} aria-label="Type your question" placeholder="Type your question" maxLength={300} value={text} onChange={(e) => setText(e.target.value)} /><button type="submit" className="send" aria-label="Send" disabled={!text.trim()}><Send size={18} aria-hidden /></button></form>
     </section>}
     <div className={`chat-fab-wrap ${open ? 'on' : ''}`}>

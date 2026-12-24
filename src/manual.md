@@ -1,6 +1,6 @@
 # {{brand}} user manual
 
-This manual covers every screen for the three kinds of account: student, teacher and administrator. Read the first two sections, then go to the part for your account.
+This manual covers every screen for the three kinds of account: student, teacher and administrator. Each person sees the part for their own account in their dashboard, under **User manual**.
 
 How it works, in short:
 
@@ -88,7 +88,7 @@ After your first payment you receive an email with:
 
 | Detail | Example |
 | --- | --- |
-| User ID | SF123456 |
+| User ID | SFS123456 |
 | Registered mobile number | 98765 43210 |
 | Email | you@example.com |
 | Password | skill@2026 |
@@ -101,7 +101,11 @@ To buy more courses later, log in first. They are added to the same account.
 
 ### Change your password or details
 
-Open the menu under your initials and choose **Profile**. You can change your name and your password. Your email and mobile number were verified, so to change them, ask an administrator from the **Contact** page.
+Open the menu under your initials and choose **Profile**. You can change your name and your password.
+
+To add your picture, choose a file under **Photo** and then **Save profile**. It appears instead of your initials. Only you, teachers and administrators can see it. To change it, choose **Remove**, pick another file and save again.
+
+Your email and mobile number were verified, so to change them, ask an administrator from the **Contact** page.
 
 ### Forgot your password
 
@@ -112,12 +116,21 @@ Choose **Forgot your password?** and write to us from the **Contact** page with 
 ![Lesson page](/manual/lesson.png)
 
 1. Open **My courses** and choose **Continue**. You return to the lesson you last opened.
-2. Press play. You can move along the bar or change the speed.
+2. Press play and watch the video. **You must watch at least 80% of it** to complete the lesson. The bar under the video shows how much you have watched. You can stop and come back later, but parts you skip do not count.
 3. Read **Lesson notes** under the video. If the teacher attached a file, such as a PDF, choose **Download** to keep it.
 4. Write your own notes in **My notes**. They save as you type, and only you can see them.
-5. Choose **Complete and continue** to record the lesson and open the next one.
+5. When the lesson is complete, choose **Next lesson**. For a lesson without a video, read the notes and choose **Complete and continue**.
 
-A green tick in the course content list marks a completed lesson. To undo it, choose **Completed**.
+A green tick in the course content list marks a completed lesson. If a lesson says its video is being checked, it opens as soon as an administrator approves the video.
+
+### Pass the module quiz
+
+Each module ends with a quiz. The next module stays locked until you pass it.
+
+1. Complete every lesson of the module, then choose **Module quiz**.
+2. Answer every question and choose **Submit quiz**. The page shows the marks you need to pass; the teacher sets them.
+3. If you do not reach the pass marks, look at the lessons again and choose **Try again**. You can try until you pass.
+4. After you pass, you see the right answers explained. Choose **Go to the next module**.
 
 ### Ask a doubt
 
@@ -158,15 +171,23 @@ The timer keeps running if you leave the page, and the test is submitted when ti
 
 ![Certificate](/manual/certificate.png)
 
-1. Complete every lesson in a course.
+1. Complete every lesson in a course and pass the quiz of every module.
 2. Open **Certificates** in your dashboard and choose **Open**.
 3. Choose **Print or save as PDF**.
 
-Anyone can check a certificate: choose **Verify a certificate** at the bottom of any page and enter its ID.
+The certificate ID is your user ID, such as SFS123456, and is the same on all your certificates. Anyone can check a certificate: choose **Verify a certificate** at the bottom of any page and enter the ID. The page lists every course that student has completed. Certificates printed earlier with an ID such as SC-7F3A91 can still be checked.
 
 ## Teachers: your account
 
-The administrator creates your account. You receive an email with your user ID and a password. Log in with your user ID, email or mobile number, then choose your own password. To teach with us, write from the **Contact** page and choose the topic **Teaching**.
+The administrator creates your account. You receive an email with your user ID and a password. A teacher’s user ID starts with **SFT**, and a student’s with **SFS**. Log in with your user ID, email or mobile number, then choose your own password.
+
+### Change your profile, photo or password
+
+Open the menu under your picture and choose **Profile**. You can change your name, the subjects you teach, the text about you and your password. To show your photo on the website, choose it under **Photo** and then **Save profile**. Everyone can see it. To change your email or mobile number, ask an administrator.
+
+### Forgot your password
+
+Choose **Forgot your password?** on the log in page and write to us. An administrator resets it; you get an email with a new password and choose your own when you log in.
 
 ## Teachers: build a course
 
@@ -177,9 +198,10 @@ The administrator creates your account. You receive an email with your user ID a
 3. List what students will learn, one point per line.
 4. Pick a cover colour and drawing, or upload your own **Cover picture** (PNG, JPG or WebP, up to 5 MB; wide pictures such as 1600 × 1000 fit best). A picture is shown instead of the colour and drawing; choose **Remove** to go back to them.
 5. Add modules and lessons. Each lesson needs a title and a length in minutes.
-6. Give each lesson its video: upload a file (MP4 or WebM, up to 500 MB), or paste a YouTube, Vimeo or direct video link.
+6. Give each lesson its video: upload a file (MP4 or WebM, up to 500 MB). You can also do this later from **Videos** in the menu.
 7. Write the lesson notes, and attach a notes file if you have one, such as a PDF or slides (up to 50 MB). Students read the notes under the video and can download the file.
-8. Choose **Send for review**, or **Save draft** to finish later.
+8. Open the **quiz** at the end of each module. Write the questions, mark the right answers, and set the **Marks for each right answer** and the **Marks needed to pass**. Every module needs a quiz before you can send the course for review.
+9. Choose **Send for review**, or **Save draft** to finish later.
 
 ![Course editor](/manual/editor.png)
 
@@ -192,7 +214,22 @@ The administrator sets the course price and publishes it.
 | Published | Students can find it and buy it |
 | Unpublished | Removed from the catalogue; students who bought it keep access |
 
-If a course is returned, the reason appears under its title in **My courses**. Changes to a published course appear to students as soon as you save.
+If a course is returned, the reason appears under its title in **My courses**. Changes to a published course appear to students as soon as you save, except new videos, which an administrator approves first.
+
+### Upload videos
+
+Open **Videos** in the menu to see every lesson of your courses and the state of its video.
+
+1. Find the lesson and choose **Add video**, or **Replace** to change the video.
+2. Choose a video file from your computer (MP4 or WebM, up to 500 MB), and wait until it is uploaded.
+3. Choose **Send for approval**. Students see the video after an administrator approves it.
+
+| Status | Meaning |
+| --- | --- |
+| No video | Nothing has been added yet |
+| Waiting for approval | An administrator will check it; students cannot see it yet |
+| Approved | Students can watch it |
+| Returned | The administrator’s note says what to change; upload it again with **Replace** |
 
 ## Teachers: weekly tests
 
@@ -224,6 +261,10 @@ To call off a class, choose **Cancel class** below it. Students of the course ar
 
 Open **Doubts**, write your answer and choose **Send answer**. The number beside **Doubts** shows how many are waiting.
 
+## Administrators: your account
+
+Log in with your user ID, email or mobile number. Open the menu under your initials and choose **Profile** to change your name, photo and password. If you forget your password, another administrator can reset it in **Users and teachers**.
+
 ## Administrators: managing the platform
 
 ![Administrator overview](/manual/admin.png)
@@ -236,6 +277,7 @@ The menu on the left opens each part. A number beside an item shows how many are
 | --- | --- |
 | Departments | Add, rename or delete departments, and see how many courses and teachers each has |
 | Courses | Create, edit, price, publish, return, unpublish or delete any course, and choose its department and teacher |
+| Videos | Watch the videos teachers upload, and approve or return them |
 | Weekly tests | Write, schedule, publish or unpublish tests for any course, see results and allow a retake |
 | Enrolments | Enrol a student in a course without payment, see each student’s progress, or remove an enrolment |
 | Payments | Every payment and its bank status; ask the bank again, resend the email, or open the courses of a payment that needed checking |
@@ -243,6 +285,7 @@ The menu on the left opens each part. A number beside an item shows how many are
 | Doubts | Answer any student’s question |
 | Live classes | Schedule a class for any published course, or cancel one |
 | Messages | Read messages from the contact page, reply by email and mark them as done |
+| Chat answers | Write questions and answers for Disha, the help chat. They come before her built-in answers |
 
 ### Departments
 
@@ -260,7 +303,16 @@ Open **Courses**. The buttons at the top show the courses in each status, and yo
 - **Create a course yourself:** choose **New course**. Fill in the title, department, the **Teacher** it belongs to, the **Price** and the **Status**, then the modules and lessons with videos and notes, and choose **Create course**.
 - **Delete a course:** choose the bin. Its lessons, files, tests and enrolments are deleted with it; payment records are kept. To stop new students without affecting enrolled ones, unpublish it instead.
 
-The teacher is told by a notification each time a course is published, returned or unpublished.
+The teacher is told by a notification each time a course is published, returned or unpublished. A course can be published only when every module has a quiz.
+
+### Approve videos
+
+Open **Videos**. The number beside it in the menu shows how many are waiting.
+
+1. Choose **Watch and decide** beside a video, and watch it.
+2. Choose **Approve** to show it to students, or **Return with a note** to tell the teacher what to change.
+
+Videos you upload yourself are approved at once. When a teacher replaces a video, the new one needs approval again. Videos of draft courses appear here after the teacher sends the course for review.
 
 ### Weekly tests
 
@@ -275,7 +327,7 @@ Open **Enrolments** to see who is enrolled in which course, their progress and c
 ![Add a teacher](/manual/admin-teacher.png)
 
 1. Open **Users and teachers** and choose **Add a teacher or administrator**.
-2. Enter the name, email and mobile number, choose the role **Teacher** and their department. You can also add what they teach and a short description for their public page.
+2. Enter the name, email and mobile number, choose the role **Teacher** and their department. You can also add their photo (students can have one too), what they teach and a short description for their public page.
 3. Choose **Add and email login details**. The teacher is emailed their user ID and the default password, **skill@2026**, and must choose their own password when they first log in.
 
 Administrators are added the same way with the role **Administrator**.
@@ -314,7 +366,7 @@ A **super administrator** is an administrator who can also open the technical **
 
 Only a super administrator can make another administrator a super administrator (**Edit**, then tick **Super administrator**), or change a super administrator’s account. The first super administrator is created on the server with `python manage.py createsuperuser`.
 
-## Problems and answers
+## Students: problems and answers
 
 | Problem | What to do |
 | --- | --- |
@@ -324,9 +376,34 @@ Only a super administrator can make another administrator a super administrator 
 | “This account is suspended” | Contact support |
 | I paid but no email came | Check spam. The administrator can choose **Send the email again** in the payment’s details |
 | The payment page says waiting | Leave it open or come back later; the course opens once the bank confirms |
-| A lesson shows a lock | Buy the course from its page |
+| A lesson shows a lock | Buy the course from its page. If you already have it, pass the quiz of the module before |
+| A video reached the end but the lesson is not complete | Watch the parts you skipped, until 80% is watched |
 | A weekly test will not start | Check its opening day under **Coming up**. Each test can be taken once |
-| “This page is for teachers” (or students, or admins) | Log in with the right kind of account |
-| No certificate appears | Check that every lesson has a green tick |
+| “This page is for teachers” | Log in with the right kind of account |
+| No certificate appears | Check that every lesson and module quiz has a green tick |
 
 For anything else, use the **Contact** page or write to {{email}}.
+
+## Teachers: problems and answers
+
+| Problem | What to do |
+| --- | --- |
+| I cannot send a course for review | Every module needs a quiz. Open the course, choose **Add a quiz** under the module and fill it in |
+| Students cannot see my video | Open **Videos** and check its status. They see it after an administrator approves it |
+| My video was returned | Read the administrator’s note in **Videos**, then choose **Replace** |
+| A video will not play | Upload it as MP4 (H.264), which works in every browser |
+| I cannot change a test’s questions | Students have already taken it. Write a new test instead |
+| “This page is for students” (or admins) | Each account opens only its own pages |
+
+For anything else, use the **Contact** page or write to {{email}}.
+
+## Administrators: problems and answers
+
+| Problem | What to do |
+| --- | --- |
+| A course cannot be published | Every module needs a quiz. Open the course with **Edit** and add the missing ones |
+| A teacher’s video is not in **Videos** | Its course is still a draft. It appears when the teacher sends the course for review |
+| A student paid but got no email | Open the payment in **Payments** and choose **Send the email again** |
+| A payment needs checking | Open it in **Payments** and ask the bank again before you open the courses |
+| Someone cannot log in | Find them in **Users and teachers**. Restore them if they are suspended, or reset their password |
+| A student’s picture is not suitable | Open **Users and teachers**, choose **Edit**, then **Remove** under **Photo** |

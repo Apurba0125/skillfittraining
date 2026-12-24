@@ -1,7 +1,15 @@
-"""Log in with an email address, a mobile number or a user ID (such as SF123456)."""
+"""Log in with an email address, a mobile number or a user ID (such as SFS123456)."""
+import re
+
 from django.contrib.auth.backends import ModelBackend
 
 from .models import User, normalise_mobile
+
+
+def by_code(code):
+    """The person with this user ID. The number alone says who it is, so an ID from before the role letters (SF123456) still works."""
+    m = re.fullmatch(r'SF[ST]?([0-9]{6})', (code or '').strip().upper())
+    return User.objects.filter(user_code__endswith=m[1]).first() if m else None
 
 
 def find_user(login):
@@ -11,7 +19,7 @@ def find_user(login):
     if '@' in login:
         return User.objects.filter(email=login.lower()).first()
     if login.upper().startswith('SF'):
-        return User.objects.filter(user_code=login.upper()).first()
+        return by_code(login)
     mobile = normalise_mobile(login)
     return User.objects.filter(mobile=mobile).first() if len(mobile) == 10 else None
 

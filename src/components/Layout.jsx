@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Award, BarChart3, Bell, BookOpen, Building2, CalendarDays, ChevronDown, ClipboardCheck, GraduationCap, Heart, Home, LogOut, Mail, Menu, MessageCircleQuestion, Receipt, Search, ShieldCheck, ShoppingCart, UserRound, Users, X } from 'lucide-react'
+import { Bot, CircleHelp, Clapperboard, Award, BarChart3, Bell, BookOpen, Building2, CalendarDays, ChevronDown, ClipboardCheck, GraduationCap, Heart, Home, LogOut, Mail, Menu, MessageCircleQuestion, Receipt, Search, ShieldCheck, ShoppingCart, UserRound, Users, X } from 'lucide-react'
 import { homeFor, liveStatus, useStore, day } from '../store'
 import { isOpen } from '../data/tests'
 import { BRAND } from '../data/seed'
@@ -42,11 +42,12 @@ function SearchBox() {
 const MAIN = [['/live', 'Live classes'], ['/tests', 'Weekly tests'], ['/teachers', 'Teachers'], ['/about', 'About']]
 
 function Header() {
-  const { user, inbox, act, depts } = useStore()
+  const { s, user, course, inbox, act, depts } = useStore()
   const [drawer, setDrawer] = useState(false)
   const loc = useLocation(), go = useNavigate()
   useEffect(() => setDrawer(false), [loc])
   const unread = inbox.filter((n) => !n.read).length
+  const certs = user?.role === 'student' ? Object.entries(s.learn[user.id] ?? {}).filter(([id, e]) => e.cert && course(id)) : []
   const leave = async () => { await act.logout(); go('/') }
   return (
     <header className="top">
@@ -68,10 +69,12 @@ function Header() {
               {inbox.slice(0, 5).map((n) => { const In = n.link.startsWith('/manage') ? 'a' : Link, at = In === 'a' ? { href: n.link } : { to: n.link }; return <In key={n.id} {...at} onClick={() => act.readInbox(n.id)} style={{ alignItems: 'flex-start' }}>{!n.read && <span className="dot" style={{ marginTop: 8, animation: 'none', flex: 'none' }} />}<span>{n.text}<span className="small mute">{day(n.at)}</span></span></In> })}
               <Link to="/notifications" style={{ color: 'var(--blue)', fontWeight: 600 }}>See all notifications</Link>
             </Pop>
-            <Pop trigger={(p) => <button type="button" className="icon-btn" aria-label="Your account" {...p}><Avatar name={user.name} /></button>}>
+            <Pop trigger={(p) => <button type="button" className="icon-btn" aria-label="Your account" {...p}><Avatar name={user.name} photo={user.photo} /></button>}>
               <p style={{ padding: '8px 12px 12px' }}><span className="strong">{user.name}</span><span className="small mute" style={{ display: 'block' }}>{user.email}</span></p>
               <Link to={homeFor(user.role)}><Home size={19} aria-hidden />Dashboard</Link>
               <Link to="/profile"><UserRound size={19} aria-hidden />Profile</Link>
+              {certs.slice(0, 3).map(([id, e]) => <Link key={id} to={`/certificate/${id}`}><Award size={19} aria-hidden style={{ flex: 'none' }} /><span>Certificate {e.cert}<span className="small mute">{course(id).title}</span></span></Link>)}
+              {certs.length > 3 && <Link to="/student/certificates"><Award size={19} aria-hidden />All {certs.length} certificates</Link>}
               <Link to="/help"><BookOpen size={19} aria-hidden />User manual</Link>
               <button type="button" onClick={leave}><LogOut size={19} aria-hidden />Log out</button>
             </Pop>
@@ -112,7 +115,7 @@ function Footer() {
         <div className="stack"><Logo /><p className="tagline">Learn · Develop · Excel</p><p style={{ maxWidth: '36ch' }}>Courses, live classes, weekly tests and certificates for school, college and work.</p><p>{BRAND.email}<br />{BRAND.phone}</p></div>
         <div><h3>Learn</h3>{[['/courses', 'All courses'], ['/live', 'Live classes'], ['/tests', 'Weekly tests'], ['/verify', 'Verify a certificate']].map(([a, b]) => <div key={a}><Link to={a}>{b}</Link></div>)}</div>
         <div><h3>{BRAND.name}</h3>{[['/about', 'About'], ['/teachers', 'Teachers'], ['/contact?topic=Teaching', 'Teach with us'], ['/register', 'Register']].map(([a, b]) => <div key={a}><Link to={a}>{b}</Link></div>)}</div>
-        <div><h3>Support</h3>{[['/help', 'User manual'], ['/contact', 'Contact'], ['/ui-kit', 'UI components'], ['/terms', 'Terms and privacy']].map(([a, b]) => <div key={a}><Link to={a}>{b}</Link></div>)}</div>
+        <div><h3>Support</h3>{[['/help', 'User manual'], ['/contact', 'Contact'], ['/terms', 'Terms and privacy']].map(([a, b]) => <div key={a}><Link to={a}>{b}</Link></div>)}</div>
       </div>
       <div className="wrap end"><span>© {new Date().getFullYear()} {BRAND.name}</span><span>Demo version: the people, courses and ratings shown are samples.</span></div>
       <FooterScene name={BRAND.name} />
@@ -129,10 +132,10 @@ export function Layout({ bare }) {
 }
 
 const SIDE = {
-  student: [['/student', Home, 'Overview'], ['/student/courses', BookOpen, 'My courses'], ['/student/tests', ClipboardCheck, 'Weekly tests'], ['/student/timetable', CalendarDays, 'Timetable'], ['/student/doubts', MessageCircleQuestion, 'Doubts'], ['/student/certificates', Award, 'Certificates'], ['/student/saved', Heart, 'Saved'], ['/student/purchases', Receipt, 'Purchases']],
-  teacher: [['/teach', Home, 'Overview'], ['/teach/courses', BookOpen, 'My courses'], ['/teach/tests', ClipboardCheck, 'Weekly tests'], ['/teach/live', CalendarDays, 'Live classes'], ['/teach/doubts', MessageCircleQuestion, 'Doubts']],
+  student: [['/student', Home, 'Overview'], ['/student/courses', BookOpen, 'My courses'], ['/student/tests', ClipboardCheck, 'Weekly tests'], ['/student/timetable', CalendarDays, 'Timetable'], ['/student/doubts', MessageCircleQuestion, 'Doubts'], ['/student/certificates', Award, 'Certificates'], ['/student/saved', Heart, 'Saved'], ['/student/purchases', Receipt, 'Purchases'], ['/student/help', CircleHelp, 'User manual']],
+  teacher: [['/teach', Home, 'Overview'], ['/teach/courses', BookOpen, 'My courses'], ['/teach/videos', Clapperboard, 'Videos'], ['/teach/tests', ClipboardCheck, 'Weekly tests'], ['/teach/live', CalendarDays, 'Live classes'], ['/teach/doubts', MessageCircleQuestion, 'Doubts'], ['/teach/help', CircleHelp, 'User manual']],
   // Administrators manage everything from these pages inside the website
-  admin: [['/admin', BarChart3, 'Overview'], ['/admin/departments', Building2, 'Departments'], ['/admin/courses', BookOpen, 'Courses'], ['/admin/tests', ClipboardCheck, 'Weekly tests'], ['/admin/enrolments', GraduationCap, 'Enrolments'], ['/admin/payments', Receipt, 'Payments'], ['/admin/users', Users, 'Users and teachers'], ['/admin/doubts', MessageCircleQuestion, 'Doubts'], ['/admin/live', CalendarDays, 'Live classes'], ['/admin/messages', Mail, 'Messages']],
+  admin: [['/admin', BarChart3, 'Overview'], ['/admin/departments', Building2, 'Departments'], ['/admin/courses', BookOpen, 'Courses'], ['/admin/videos', Clapperboard, 'Videos'], ['/admin/tests', ClipboardCheck, 'Weekly tests'], ['/admin/enrolments', GraduationCap, 'Enrolments'], ['/admin/payments', Receipt, 'Payments'], ['/admin/users', Users, 'Users and teachers'], ['/admin/doubts', MessageCircleQuestion, 'Doubts'], ['/admin/live', CalendarDays, 'Live classes'], ['/admin/messages', Mail, 'Messages'], ['/admin/chat', Bot, 'Chat answers'], ['/admin/help', CircleHelp, 'User manual']],
 }
 
 /* Only the given role may open the pages inside. Signed-out visitors go to log in and come back. */
@@ -154,6 +157,8 @@ export function Shell({ role }) {
     '/student/tests': role === 'student' ? s.tests.filter((t) => isOpen(t) && mine(t.course) && !attemptOf(t.id)).length : 0,
     '/teach/doubts': s.doubts.filter((d) => !d.answer && own.includes(d.course)).length,
     '/admin/courses': role === 'admin' ? s.courses.filter((c) => c.status === 'review').length : 0,
+    '/teach/videos': role === 'teacher' ? s.courses.filter((c) => own.includes(c.id)).flatMap((c) => c.modules.flatMap((m) => m.lessons)).filter((l) => l.videoStatus === 'rejected').length : 0,
+    '/admin/videos': role === 'admin' ? s.courses.filter((c) => c.status !== 'draft').flatMap((c) => c.modules.flatMap((m) => m.lessons)).filter((l) => l.videoStatus === 'pending').length : 0,
     '/admin/payments': role === 'admin' ? allOrders.filter((o) => o.status === 'review').length : 0,
     '/admin/doubts': role === 'admin' ? s.doubts.filter((d) => !d.answer).length : 0,
     '/admin/messages': s.messages.filter((m) => !m.done).length,
@@ -161,7 +166,7 @@ export function Shell({ role }) {
   return (
     <div className="office"><div className="wrap page shell">
       <nav className="side" aria-label={`${role} dashboard`}>
-        <div className="me">{role === 'teacher' ? <Portrait id={user.id} size={44} /> : <Avatar name={user.name} />}<span><span className="strong">{user.name}</span><span className="small mute" style={{ display: 'block', textTransform: 'capitalize' }}>{role}</span></span></div>
+        <div className="me">{role === 'teacher' ? <Portrait id={user.id} size={44} /> : <Avatar name={user.name} photo={user.photo} />}<span><span className="strong">{user.name}</span><span className="small mute" style={{ display: 'block', textTransform: 'capitalize' }}>{role}</span></span></div>
         {SIDE[role].map(([to, Icon, name], i) => <NavLink key={to} to={to} end={i === 0}><Icon size={20} aria-hidden />{name}{counts[to] > 0 && <span className="count">{counts[to]}</span>}</NavLink>)}
         {role === 'admin' && s.adminUrl && <a className="side-out" href={s.adminUrl}><ShieldCheck size={20} aria-hidden />Django admin panel</a>}
       </nav>

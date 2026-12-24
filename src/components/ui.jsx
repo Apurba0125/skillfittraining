@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Check, ChevronDown, Star, X } from 'lucide-react'
 import { Plane } from './Plane'
 
-/* The reusable parts of the interface. /ui-kit shows each one in use. */
+/* The reusable parts of the interface. */
 
 export function Btn({ to, kind = '', size = '', wide, icon: Icon, children, className = '', type = 'button', ...rest }) {
   const cls = ['btn', kind, size, wide && 'wide', className].filter(Boolean).join(' ')
@@ -54,7 +54,7 @@ export const Meter = ({ value, label = 'Progress' }) => (
 export const Stars = ({ value, count }) => (value ? <span className="stars"><Star size={16} aria-hidden /><span className="sr">Rated </span>{value.toFixed(1)}{count != null && <span className="mute small" style={{ fontWeight: 400, color: 'inherit', opacity: .8 }}>({count.toLocaleString('en-IN')})</span>}</span> : <Badge tone="blue">New</Badge>)
 export const Stat = ({ value, label }) => <div className="stat"><b>{value}</b><span className="mute">{label}</span></div>
 export const Ticks = ({ items, cols }) => <ul className={`ticks ${cols ? 'cols' : ''}`}>{items.map((t) => <li key={t}><Check size={19} aria-hidden /><span>{t}</span></li>)}</ul>
-export const Avatar = ({ name = '?', big }) => <span className={`avatar ${big ? 'lg' : ''}`} aria-hidden>{name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
+export const Avatar = ({ name = '?', photo, big }) => photo ? <img className={`avatar ${big ? 'lg' : ''}`} src={photo.url} alt="" /> : <span className={`avatar ${big ? 'lg' : ''}`} aria-hidden>{name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
 
 export const Empty = ({ title, text, level: H = 'h3', children }) => (
   <div className="empty">

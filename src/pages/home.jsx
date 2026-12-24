@@ -15,7 +15,7 @@ const FAQ = [
   ['How do I join?', 'Register with your email and mobile number (we send a code to each), add courses to your cart and pay with UPI, card or net banking. We then email your user ID and password.'],
   ['What are weekly tests?', 'Each week your teacher sets a short timed test for the course. You are told when one opens, you take it once, and you see your score with an explanation for every answer.'],
   ['Can I learn on my phone?', 'Yes. Every page works in a phone browser, including lessons and tests.'],
-  ['How do I get a certificate?', 'Complete every lesson in a course. The certificate then appears under Certificates in your dashboard, with an ID anyone can verify.'],
+  ['How do I get a certificate?', 'Complete every lesson in a course and pass the quiz of each module. The certificate then appears under Certificates in your dashboard, with an ID anyone can verify.'],
 ]
 // A sample question for visitors. Real weekly test answers stay on the server until a student has taken the test.
 const SAMPLE_Q = { q: 'On level ground with no air resistance, which launch angle gives the greatest range?', o: ['30°', '45°', '60°', '90°'], a: 1, why: 'Range is u² sin 2θ / g, which is greatest when 2θ = 90°.' }
@@ -93,7 +93,7 @@ function Floats({ id, first }) {
   if (id === 'live') return <>{liveCard}<div className="float two" aria-hidden><CalendarDays size={30} className="fico" /><span><b>Added to your timetable</b>Reminder 15 minutes before</span></div></>
   if (id === 'tests') return <><div className="float one" aria-hidden><Ring value={83} size={58}>5/6</Ring><span><b>{next ? course(next.course)?.title ?? 'Weekly test' : 'Weekly test'}</b>Score 83%, answers explained</span></div>
     {next && <div className="float two" aria-hidden><ClipboardCheck size={30} className="fico" /><span><b>Week {next.week}: {next.title}</b>Opens {day(next.opens)}</span></div>}</>
-  if (id === 'certs') return <><div className="float one" aria-hidden><Award size={34} className="fico gold" /><span><b>Certificate of completion</b>ID SC-7F3A91, verified</span></div><div className="float two" aria-hidden><Ring value={100} size={58}>100%</Ring><span><b>Every lesson done</b>Certificate ready</span></div></>
+  if (id === 'certs') return <><div className="float one" aria-hidden><Award size={34} className="fico gold" /><span><b>Certificate of completion</b>ID SFS649126, verified</span></div><div className="float two" aria-hidden><Ring value={100} size={58}>100%</Ring><span><b>Every lesson done</b>Certificate ready</span></div></>
   return <>{liveCard}<div className="float two" aria-hidden><Ring value={83} size={58}>5/6</Ring><span><b>Class 10 maths</b>Test marked</span></div></>
 }
 

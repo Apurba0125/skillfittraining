@@ -1,5 +1,4 @@
-"""One-time codes, SMS (Twilio) and the emails the platform sends."""
-import base64
+"""One-time codes, SMS (Fast2SMS) and the emails the platform sends."""
 import hashlib
 import hmac
 import json
@@ -28,28 +27,39 @@ def _hash(channel, destination, code):
     return hmac.new(settings.SECRET_KEY.encode(), msg, hashlib.sha256).hexdigest()
 
 
-def send_sms(mobile, text):
-    """Send a text message through Twilio. Without Twilio keys, print it (development only)."""
-    to = settings.SMS_COUNTRY_CODE + mobile
+def _fast2sms_request(mobile, code, text):
+    """The request for the chosen Fast2SMS route (docs.fast2sms.com). Fast2SMS takes 10-digit Indian numbers, without +91."""
+    base, headers = 'https://www.fast2sms.com/dev', {'Authorization': settings.FAST2SMS_API_KEY, 'User-Agent': 'Mozilla/5.0'}
+    if settings.FAST2SMS_ROUTE == 'dlt':  # the approved template has one variable: the code
+        query = {'route': 'dlt', 'sender_id': settings.FAST2SMS_SENDER_ID, 'message': settings.FAST2SMS_MESSAGE_ID,
+                 'variables_values': code, 'numbers': mobile}
+        return urllib.request.Request(f'{base}/bulkV2?{urllib.parse.urlencode(query)}', headers=headers)
+    if settings.FAST2SMS_ROUTE == 'otp':
+        url, body = f'{base}/otp/send', {'mobile': mobile, 'otp_id': settings.FAST2SMS_OTP_ID, 'otp': code,
+                                         'otp_length': len(code), 'otp_expiry': settings.OTP_MINUTES}
+    else:
+        url, body = f'{base}/bulkV2', {'route': 'q', 'message': text, 'numbers': mobile}
+    return urllib.request.Request(url, data=json.dumps(body).encode(), method='POST', headers={**headers, 'Content-Type': 'application/json'})
+
+
+def send_sms_code(mobile, code, text):
+    """Send a code through Fast2SMS. Without an API key, print it (development only)."""
     if not settings.SMS_SENDS:
-        print(f'\n[SMS to {to}] {text}\n', flush=True)
+        print(f'\n[SMS to {mobile}] {text}\n', flush=True)
         return
-    sender = settings.TWILIO_FROM
-    form = {'To': to, 'Body': text, **({'MessagingServiceSid': sender} if sender.startswith('MG') else {'From': sender})}
-    req = urllib.request.Request(
-        f'https://api.twilio.com/2010-04-01/Accounts/{settings.TWILIO_ACCOUNT_SID}/Messages.json',
-        data=urllib.parse.urlencode(form).encode(), method='POST',
-        headers={'Authorization': 'Basic ' + base64.b64encode(f'{settings.TWILIO_ACCOUNT_SID}:{settings.TWILIO_AUTH_TOKEN}'.encode()).decode()})
     try:
-        with urllib.request.urlopen(req, timeout=15) as r:
-            json.load(r)
+        with urllib.request.urlopen(_fast2sms_request(mobile, code, text), timeout=15) as r:
+            reply = json.load(r)
     except urllib.error.HTTPError as e:
         detail = e.read().decode(errors='replace')[:300]
-        log.error('Twilio refused the SMS to %s: %s %s', to, e.code, detail)
+        log.error('Fast2SMS refused the SMS to %s: %s %s', mobile, e.code, detail)
         raise SendError('The text message could not be sent. Check the number, or try again in a minute.')
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        log.error('Twilio could not be reached: %s', e)
+    except (OSError, ValueError) as e:  # no connection, a timeout, or a reply that is not JSON
+        log.error('Fast2SMS could not be reached: %s', e)
         raise SendError('The text message could not be sent right now. Try again in a minute.')
+    if not isinstance(reply, dict) or reply.get('return') is not True:
+        log.error('Fast2SMS refused the SMS to %s: %s', mobile, str(reply)[:300])
+        raise SendError('The text message could not be sent. Check the number, or try again in a minute.')
 
 
 def send_email(to, subject, body):
@@ -77,7 +87,7 @@ def send_code(channel, destination):
         send_email(destination, 'Your SkillFit Training verification code', text)
         real = settings.EMAIL_SENDS
     else:
-        send_sms(destination, text)
+        send_sms_code(destination, code, text)
         real = settings.SMS_SENDS
     recent.filter(used=False).update(used=True)  # only the newest code works
     OtpCode.objects.create(channel=channel, destination=destination, code_hash=_hash(channel, destination, code),

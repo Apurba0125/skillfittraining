@@ -102,6 +102,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Lesson uploads
 MAX_VIDEO_MB = 500
 MAX_NOTES_MB = 50
+# A lesson with a video is complete when the student has watched this much of it
+WATCH_PERCENT = 80
 MAX_COVER_MB = 5
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # JSON bodies; files stream to disk
 
@@ -110,7 +112,8 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'DEFAULT_THROTTLE_RATES': {'auth': env('AUTH_RATE', '300/min' if DEBUG else '20/min'), 'contact': env('CONTACT_RATE', '100/hour' if DEBUG else '10/hour'),
-                               'otp': env('OTP_RATE', '300/hour' if DEBUG else '15/hour'), 'pay': env('PAY_RATE', '300/hour' if DEBUG else '30/hour')},
+                               'otp': env('OTP_RATE', '300/hour' if DEBUG else '15/hour'), 'pay': env('PAY_RATE', '300/hour' if DEBUG else '30/hour'),
+                               'verify': env('VERIFY_RATE', '20/min')},
 }
 
 SESSION_COOKIE_HTTPONLY = True
@@ -139,12 +142,20 @@ else:
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', 'SkillFit Training <no-reply@skillfittraining.test>')
 EMAIL_SENDS = EMAIL_BACKEND.endswith('smtp.EmailBackend')
 
-# Mobile codes by SMS through Twilio. Without these, codes are printed in the server window.
-TWILIO_ACCOUNT_SID = env('TWILIO_ACCOUNT_SID', '')
-TWILIO_AUTH_TOKEN = env('TWILIO_AUTH_TOKEN', '')
-TWILIO_FROM = env('TWILIO_FROM', '')  # a Twilio number such as +1415..., or a Messaging Service SID starting MG
-SMS_COUNTRY_CODE = env('SMS_COUNTRY_CODE', '+91')
-SMS_SENDS = bool(TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN and TWILIO_FROM)
+# Mobile codes by SMS through Fast2SMS. Without FAST2SMS_API_KEY, codes are printed in the server window.
+FAST2SMS_API_KEY = env('FAST2SMS_API_KEY', '')
+FAST2SMS_ROUTE = env('FAST2SMS_ROUTE', '') or 'otp'  # otp, dlt or q (Quick SMS)
+FAST2SMS_OTP_ID = env('FAST2SMS_OTP_ID', '')  # otp route
+FAST2SMS_SENDER_ID = env('FAST2SMS_SENDER_ID', '')  # dlt route
+FAST2SMS_MESSAGE_ID = env('FAST2SMS_MESSAGE_ID', '')  # dlt route
+SMS_SENDS = bool(FAST2SMS_API_KEY)
+if SMS_SENDS:
+    _needs = {'otp': ['FAST2SMS_OTP_ID'], 'dlt': ['FAST2SMS_SENDER_ID', 'FAST2SMS_MESSAGE_ID'], 'q': []}
+    if FAST2SMS_ROUTE not in _needs:
+        raise RuntimeError('FAST2SMS_ROUTE in backend/.env must be otp, dlt or q')
+    for _key in _needs[FAST2SMS_ROUTE]:
+        if not env(_key):
+            raise RuntimeError(f'Set {_key} in backend/.env (FAST2SMS_ROUTE is {FAST2SMS_ROUTE})')
 
 # Codes: 6 digits, valid 10 minutes, 5 tries, a new one at most once a minute
 OTP_MINUTES, OTP_TRIES, OTP_RESEND_SECONDS = 10, 5, 60

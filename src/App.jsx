@@ -6,6 +6,8 @@ import * as A from './pages/account'
 import * as L from './pages/learn'
 import * as S from './pages/student'
 import * as T from './pages/staff'
+import * as V from './pages/videos'
+import * as H from './pages/help'
 import * as Shop from './pages/shop'
 import * as Ad from './pages/admin'
 
@@ -27,9 +29,8 @@ export default function App() {
         <Route path="about" element={<P.AboutPage />} />
         <Route path="contact" element={<P.ContactPage />} />
         <Route path="verify" element={<P.VerifyPage />} />
-        <Route path="help" element={<P.HelpPage />} />
+        <Route path="help" element={<H.HelpPage />} />
         <Route path="terms" element={<P.TermsPage />} />
-        <Route path="ui-kit" element={<P.UiKitPage />} />
         <Route path="cart" element={<Shop.CartPage />} />
         <Route path="checkout/done" element={<Shop.CheckoutDonePage />} />
 
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="certificates" element={<S.Certificates />} />
           <Route path="saved" element={<S.Saved />} />
           <Route path="purchases" element={<Shop.Purchases />} />
+          <Route path="help" element={<H.PanelHelp role="student" />} />
         </Route>
 
         <Route path="teach" element={<Shell role="teacher" />}>
@@ -60,6 +62,8 @@ export default function App() {
           <Route path="courses" element={<T.TeachCourses />} />
           <Route path="courses/new" element={<T.CourseEditor />} />
           <Route path="courses/:id" element={<T.CourseEditor />} />
+          <Route path="videos" element={<V.TeachVideos />} />
+          <Route path="help" element={<H.PanelHelp role="teacher" />} />
           <Route path="live" element={<T.TeachLive />} />
           <Route path="doubts" element={<T.TeachDoubts />} />
           <Route path="tests" element={<T.TeachTests />} />
@@ -76,12 +80,15 @@ export default function App() {
           <Route path="tests" element={<T.TeachTests />} />
           <Route path="tests/new" element={<T.TestEditor key="new" />} />
           <Route path="tests/:id" element={<T.TestEditor />} />
+          <Route path="videos" element={<V.AdminVideos />} />
           <Route path="enrolments" element={<Ad.AdminEnrolments />} />
           <Route path="payments" element={<Ad.AdminPayments />} />
           <Route path="users" element={<Ad.AdminUsers />} />
           <Route path="doubts" element={<T.TeachDoubts />} />
           <Route path="live" element={<T.TeachLive />} />
           <Route path="messages" element={<Ad.AdminMessages />} />
+          <Route path="chat" element={<Ad.AdminChat />} />
+          <Route path="help" element={<H.PanelHelp role="admin" />} />
         </Route>
         {GONE.map(([from, to]) => <Route key={from} path={from} element={<Navigate to={to} replace />} />)}
         <Route path="*" element={<P.NotFound />} />

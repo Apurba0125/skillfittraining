@@ -60,8 +60,8 @@ export function StoreProvider({ children }) {
   const pct = (id, who = uid) => {
     const c = course(id), e = s.learn[who]?.[id]
     if (!c || !e) return 0
-    const ls = allLessons(c)
-    return ls.length ? Math.round((ls.filter((l) => e.done.includes(l.id)).length / ls.length) * 100) : 0
+    const quizzes = c.modules.filter((m) => m.quiz?.count), all = allLessons(c), total = all.length + quizzes.length
+    return total ? Math.round(((all.filter((l) => e.done.includes(l.id)).length + quizzes.filter((m) => e.modules?.[m.id]?.passed).length) / total) * 100) : 0
   }
 
   // Sends a change. Returns the server's answer; on a problem, { error, field } and a toast unless asked not to.
@@ -96,6 +96,15 @@ export function StoreProvider({ children }) {
     toggleSaved: (id) => send(`courses/${id}/save`),
     toggleReminder: (id) => send(`live/${id}/remind`),
     openLesson: (cid, lid) => { if (mine(cid) && mine(cid).last !== lid) send(`courses/${cid}/progress`, { lesson: lid, action: 'open' }, { quiet: true }) },
+    // The player reports the parts it played. The answer is small until the lesson becomes complete.
+    watch: async (cid, lid, ranges, duration, at) => {
+      const r = await send(`courses/${cid}/progress`, { lesson: lid, action: 'watch', ranges, duration, at }, { quiet: true })
+      if (r.watched != null && !r.state) setS((p) => { const c = p.learn[uid]?.[cid]; return c ? { ...p, learn: { ...p.learn, [uid]: { ...p.learn[uid], [cid]: { ...c, watched: { ...c.watched, [lid]: { pct: r.watched, at } } } } } } : p })
+      return r
+    },
+    submitQuiz: (cid, mid, answers) => send(`courses/${cid}/quiz/${mid}`, { answers }),
+    saveVideo: (lid, v) => send(`lessons/${lid}/video`, v, { quiet: true }),
+    checkVideo: (lid, v) => send(`admin/lessons/${lid}/video`, v, { quiet: true }),
     setDone: (cid, lid, on) => send(`courses/${cid}/progress`, { lesson: lid, action: on ? 'done' : 'undo' }),
     // Notes save as the student types: shown at once, sent after a short pause
     setNote: (cid, lid, text) => {
@@ -135,6 +144,8 @@ export function StoreProvider({ children }) {
     saveUser: (id, u) => send(`admin/users/${id}`, u, { quiet: true }),
     setActive: (id, active) => send(`admin/users/${id}/active`, { active }),
     resetPassword: (id) => send(`admin/users/${id}/reset-password`),
+    saveChat: (id, x) => send(id ? `admin/chat/${id}` : 'admin/chat', x, { quiet: true }),
+    removeChat: (id) => send(`admin/chat/${id}/delete`),
     messageDone: (id, done) => send(`admin/messages/${id}/done`, { done }),
   }
 
