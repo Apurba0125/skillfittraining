@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, Circle, Download, Flag, Hand, Lock, Pause, Play, Printer, Send, SkipForward } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Circle, ClipboardCheck, Download, Flag, Hand, Lock, Printer, Send, SkipForward } from 'lucide-react'
 import { day, hours, isUrl, liveStatus, time, useStore } from '../store'
 import { allLessons } from '../data/courses'
 import { isOpen, scoreTest } from '../data/tests'
@@ -9,61 +9,61 @@ import { BRAND } from '../data/seed'
 import { Mark } from '../components/BrandMark'
 import { Badge, Btn, Empty, Field, Head, IconBtn, Meter, Modal, Stat, Tabs } from '../components/ui'
 import { Portrait } from '../components/decor'
+import { ModuleQuiz } from '../components/ModuleQuiz'
+import { mmss, WatchedPlayer } from '../components/Player'
 import { EnrolBox, NotFound } from './public'
 import { dayName, Question } from '../components/bits'
 
-// YouTube and Vimeo links play in their own player; other links must lead to a video file
-export const embedUrl = (u) => {
-  try {
-    const x = new URL(u), h = x.hostname.replace(/^(www|m)\./, '')
-    const yt = h === 'youtu.be' ? x.pathname.slice(1) : h === 'youtube.com' || h === 'youtube-nocookie.com' ? x.searchParams.get('v') ?? x.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]+)/)?.[1] : null
-    if (yt && /^[\w-]{6,}$/.test(yt)) return `https://www.youtube-nocookie.com/embed/${yt}`
-    const vm = h === 'vimeo.com' ? x.pathname.match(/^\/(\d+)/)?.[1] : h === 'player.vimeo.com' ? x.pathname.match(/^\/video\/(\d+)/)?.[1] : null
-    if (vm) return `https://player.vimeo.com/video/${vm}`
-  } catch { /* not a link */ }
-  return null
-}
-
-const mmss = (n) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`
-
-function Player({ lesson, onEnd }) {
-  const len = lesson.min * 60
-  const [t, setT] = useState(0), [on, setOn] = useState(false), [speed, setSpeed] = useState(1)
-  const end = useRef(onEnd); end.current = onEnd
-  useEffect(() => { if (!on) return; const i = setInterval(() => setT((x) => Math.min(len, x + speed / 4)), 250); return () => clearInterval(i) }, [on, speed, len])
-  useEffect(() => { if (t >= len && on) { setOn(false); end.current() } }, [t, len, on])
-  const up = useFileUrl(lesson.videoFile)
-  if (up.url) return <div className="stage"><video src={up.url} controls controlsList="nodownload" onEnded={() => onEnd()} /></div>
-  if (embedUrl(lesson.video)) return <div className="stage"><iframe src={embedUrl(lesson.video)} title={lesson.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>
-  if (isUrl(lesson.video)) return <div className="stage"><video src={lesson.video} controls onEnded={() => onEnd()} /></div>
-  return <div className="stage"><div className="board"><p>{on ? 'Playing' : t > 0 ? 'Paused' : `${lesson.min} minutes`}</p><h2>{lesson.title}</h2><p className="small">No video is attached to this lesson yet</p></div>
-    <div className="ctrl"><IconBtn label={on ? 'Pause' : 'Play'} icon={on ? Pause : Play} onClick={() => { if (t >= len) setT(0); setOn(!on) }} /><span>{mmss(t)}</span><input type="range" aria-label="Position in lesson" min="0" max={len} value={t} onChange={(e) => setT(Number(e.target.value))} /><span>{mmss(len)}</span><select aria-label="Playback speed" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>{[1, 1.25, 1.5, 2].map((x) => <option key={x} value={x}>{x}×</option>)}</select></div></div>
-}
+const whyLocked = (steps, i) => { const m = steps[i]?.m, before = steps.slice(0, i).reverse().find((x) => x.m !== m && x.quiz); return before ? `Pass the quiz of “${before.m.title}” to open this module.` : 'Finish the module before this one to open it.' }
 
 export function LearnPage() {
   const { id } = useParams(), [sp, setSp] = useSearchParams()
   const { course, mine, act, pct, s, user, person } = useStore()
   const c = course(id), e = mine(id), [tab, setTab] = useState('lesson'), [ask, setAsk] = useState('')
+  const boss = user && c && (user.role === 'admin' || user.id === c.teacher)
+  // Every lesson and quiz in the order they are taken
+  const steps = c ? c.modules.flatMap((m) => [...m.lessons.map((l) => ({ m, l })), ...(m.quiz?.count ? [{ m, quiz: true }] : [])]) : []
+  const at = (m) => e?.modules?.[m.id] ?? {}
+  const can = (x) => boss || (x.quiz ? at(x.m).ready : !!at(x.m).open)
+  const isDone = (x) => (x.quiz ? !!at(x.m).passed : !!e?.done.includes(x.l.id))
+  const asked = sp.get('quiz') ? steps.findIndex((x) => x.quiz && x.m.id === sp.get('quiz')) : steps.findIndex((x) => x.l && x.l.id === (sp.get('lesson') ?? e?.last))
+  const first = e ? steps.findIndex((x) => can(x) && !isDone(x)) : 0
+  // Continue where they were, unless that module is not open
+  const i = asked >= 0 && (sp.get('lesson') || sp.get('quiz') || can(steps[asked])) ? asked : Math.max(first, 0)
+  const step = steps[i], l = step?.l, seen = l && e?.watched?.[l.id]
+  const video = !!l && (l.hasVideo ?? !!(l.video || l.videoFile)), done = !!step && isDone(step)
+  // Stay on this lesson when it becomes complete, instead of moving on in the middle of the video
+  const chosen = sp.get('lesson') || sp.get('quiz'), start = step && (step.quiz ? `quiz=${step.m.id}` : `lesson=${l.id}`)
+  useEffect(() => { if (!chosen && start) { setSp(start, { replace: true }); if (e && l && can(step)) act.openLesson(id, l.id) } }, [chosen, start]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!c) return <NotFound what="course" />
-  const all = allLessons(c), lid = sp.get('lesson') ?? e?.last, l = all.find((x) => x.id === lid) ?? all[0]
-  if (!l) return <NotFound what="lesson" />
-  const boss = user && (user.role === 'admin' || user.id === c.teacher)
-  const open = () => e || boss
-  const go = (x) => { setSp({ lesson: x.id }); act.openLesson(id, x.id); window.scrollTo({ top: 0 }) }
-  const next = all[all.indexOf(l) + 1], done = e?.done.includes(l.id), finish = () => { if (e && !done) { act.setDone(id, l.id, true); act.toast('Lesson completed') } }
+  if (!step) return <NotFound what="lesson" />
+  const go = (x) => { setSp(x.quiz ? { quiz: x.m.id } : { lesson: x.l.id }); if (x.l && can(x)) act.openLesson(id, x.l.id); window.scrollTo({ top: 0 }) }
+  const next = steps[i + 1], after = next && can(next), need = s.watchPercent ?? 80
+  const finish = async (then) => { const r = await act.setDone(id, l.id, true); if (r.error) return; act.toast('Lesson completed'); if (then) go(then) }
   const doubts = s.doubts.filter((d) => d.course === id && d.uid === user?.id)
+  const lock = (title, text, more) => <div className="stage"><div className="board"><Lock size={34} aria-hidden /><h2>{title}</h2><p>{text}</p>{more}</div></div>
+  const plain = e && l && !video && !l.waiting && can(step)  // a lesson to read: the student marks it themselves
   return <div className="study"><main className="stack l">
     <div className="row between"><Link to={e ? '/student/courses' : `/courses/${id}`} className="row tight"><ArrowLeft size={18} aria-hidden />{e ? 'My courses' : 'Course page'}</Link><span className="mute">{c.title}</span></div>
-    {open(l) ? <Player key={l.id} lesson={l} onEnd={finish} /> : <div className="stage"><div className="board"><Lock size={34} aria-hidden /><h2>{l.title}</h2><p>Buy this course to open the lessons.</p><div style={{ width: 260 }}><EnrolBox c={c} /></div></div></div>}
-    <div className="row between"><div><h1 style={{ fontSize: 28 }}>{l.title}</h1><p className="mute">{l.min} minutes, lesson {all.indexOf(l) + 1} of {all.length}</p></div>
-      <div className="row">{e && <Btn kind={done ? 'soft' : 'line'} icon={done ? CheckCircle2 : Circle} aria-pressed={done} onClick={() => (done ? act.setDone(id, l.id, false) : finish())}>{done ? 'Completed' : 'Mark as complete'}</Btn>}{next && <Btn icon={SkipForward} onClick={() => { finish(); go(next) }}>{e && !done ? 'Complete and continue' : 'Next lesson'}</Btn>}{e?.cert && pct(id) === 100 && <Btn kind="line" to={`/certificate/${id}`}>Certificate</Btn>}</div></div>
-    {e ? <div><Tabs label="Lesson tools" value={tab} onChange={setTab} tabs={[{ id: 'lesson', name: 'Lesson notes' }, { id: 'notes', name: 'My notes' }, { id: 'doubts', name: `Doubts (${doubts.length})` }]} />
-      {tab === 'lesson' ? <LessonNotes l={l} teacher={person(c.teacher)?.name} /> : tab === 'notes' ? <Field label={`Notes for “${l.title}”`} hint="Saved as you type. Only you can see them."><textarea style={{ minHeight: 150 }} value={e.notes[l.id] ?? ''} onChange={(x) => act.setNote(id, l.id, x.target.value)} /></Field>
-        : <div className="stack l"><form className="stack" onSubmit={async (x) => { x.preventDefault(); if (!ask.trim()) return; const r = await act.askDoubt(id, l.id, ask.trim()); if (r.error) return; setAsk(''); act.toast('Doubt sent to your teacher') }}><Field label={`Ask ${person(c.teacher)?.name}`} hint="Say what you tried and where you got stuck."><textarea value={ask} onChange={(x) => setAsk(x.target.value)} /></Field><div><Btn type="submit" disabled={!ask.trim()}>Send doubt</Btn></div></form><DoubtList items={doubts} /></div>}</div>
-      : boss ? <div className="stack l"><p className="card">You are viewing this course as staff. Progress and personal notes are kept only for students.</p><LessonNotes l={l} teacher={person(c.teacher)?.name} /></div> : null}
+    {step.quiz ? !e && !boss ? lock('Module quiz', 'Buy this course to take the quiz.', <div style={{ width: 260 }}><EnrolBox c={c} /></div>)
+      : !can(step) ? lock('Module quiz', at(step.m).open ? 'Complete every lesson in this module to open the quiz.' : whyLocked(steps, i))
+        : <ModuleQuiz key={step.m.id} cid={id} m={step.m} step={boss ? null : at(step.m)} next={next ? () => go(next) : null} />
+      : <>
+        {!e && !boss ? lock(l.title, 'Buy this course to open the lessons.', <div style={{ width: 260 }}><EnrolBox c={c} /></div>) : !can(step) ? lock(l.title, whyLocked(steps, i))
+          : <WatchedPlayer key={l.id} cid={id} lesson={l} on={!!e && video} from={seen?.at} onDone={() => act.toast('Lesson completed')}>
+            {boss ? <><p>No video in this lesson yet.</p><Btn kind="white" to={user.role === 'admin' ? '/admin/videos' : '/teach/videos'}>Add a video</Btn></> : <p>{l.waiting ? 'The video of this lesson is being checked. It appears here soon.' : 'This lesson has no video. Read the notes below, then mark it as complete.'}</p>}</WatchedPlayer>}
+        <div className="row between"><div><h1 style={{ fontSize: 28 }}>{l.title}</h1><p className="mute">{l.min} {l.min === 1 ? 'minute' : 'minutes'}, {step.m.title}</p></div>
+          <div className="row">{e && done && <Badge tone="ok">Completed</Badge>}{plain && !done && <Btn kind="line" icon={Circle} onClick={() => finish()}>Mark as complete</Btn>}
+            {next && (plain && !done ? <Btn icon={SkipForward} onClick={() => finish(next)}>Complete and continue</Btn> : <Btn icon={SkipForward} disabled={!!e && !after} onClick={() => go(next)}>{next.quiz ? 'Take the module quiz' : 'Next lesson'}</Btn>)}{e?.cert && <Btn kind="line" to={`/certificate/${id}`}>Certificate</Btn>}</div></div>
+        {e && video && !done && can(step) && <div className="card stack s"><div className="row between"><span className="strong">Watched {seen?.pct ?? 0}%</span><span className="small mute">{need}% needed</span></div><Meter value={Math.min(100, Math.round(((seen?.pct ?? 0) / need) * 100))} label="Watched, towards the part needed" /><p className="small mute">Watch at least {need}% of this video to complete the lesson. Parts you skip do not count.</p></div>}
+        {e && can(step) ? <div><Tabs label="Lesson tools" value={tab} onChange={setTab} tabs={[{ id: 'lesson', name: 'Lesson notes' }, { id: 'notes', name: 'My notes' }, { id: 'doubts', name: `Doubts (${doubts.length})` }]} />
+          {tab === 'lesson' ? <LessonNotes l={l} teacher={person(c.teacher)?.name} /> : tab === 'notes' ? <Field label={`Notes for “${l.title}”`} hint="Saved as you type. Only you can see them."><textarea style={{ minHeight: 150 }} value={e.notes[l.id] ?? ''} onChange={(x) => act.setNote(id, l.id, x.target.value)} /></Field>
+            : <div className="stack l"><form className="stack" onSubmit={async (x) => { x.preventDefault(); if (!ask.trim()) return; const r = await act.askDoubt(id, l.id, ask.trim()); if (r.error) return; setAsk(''); act.toast('Doubt sent to your teacher') }}><Field label={`Ask ${person(c.teacher)?.name}`} hint="Say what you tried and where you got stuck."><textarea value={ask} onChange={(x) => setAsk(x.target.value)} /></Field><div><Btn type="submit" disabled={!ask.trim()}>Send doubt</Btn></div></form><DoubtList items={doubts} /></div>}</div>
+          : boss ? <div className="stack l"><p className="card">You are viewing this course as staff. Progress and personal notes are kept only for students.</p><LessonNotes l={l} teacher={person(c.teacher)?.name} /></div> : null}</>}
   </main>
     <aside aria-label="Course content"><div className="stack s" style={{ padding: '0 11px' }}><h3>Course content</h3>{e && <><Meter value={pct(id)} /><span className="small">{pct(id)}% complete</span></>}</div>
-      <div className="toc">{c.modules.map((m) => <div key={m.id}><h4>{m.title}</h4>{m.lessons.map((x) => { const ok = e?.done.includes(x.id), I = ok ? CheckCircle2 : open(x) ? Circle : Lock; return <button key={x.id} type="button" aria-current={x.id === l.id ? 'true' : undefined} onClick={() => go(x)}><I size={18} className={ok ? 'ok' : ''} aria-hidden /><span className="grow">{x.title}{ok && <span className="sr"> (completed)</span>}</span><span className="mute small">{x.min} min</span></button> })}</div>)}</div></aside></div>
+      <div className="toc">{c.modules.map((m) => <div key={m.id}><h4>{m.title}{e && !at(m).open && <span className="small mute"> (locked)</span>}</h4>{steps.map((x, n) => { if (x.m !== m) return null; const ok = isDone(x), I = ok ? CheckCircle2 : !can(x) ? Lock : x.quiz ? ClipboardCheck : Circle
+        return <button key={x.quiz ? 'quiz' : x.l.id} type="button" aria-current={n === i ? 'true' : undefined} disabled={!!e && !can(x)} onClick={() => go(x)}><I size={18} className={ok ? 'ok' : ''} aria-hidden /><span className="grow">{x.quiz ? 'Module quiz' : x.l.title}{ok && <span className="sr"> (completed)</span>}</span><span className="mute small">{x.quiz ? `Pass: ${m.quiz.pass}/${m.quiz.count * m.quiz.marks}` : x.l.waiting ? 'Soon' : `${x.l.min} min`}</span></button> })}</div>)}</div></aside></div>
 }
 
 function LessonNotes({ l, teacher }) {
@@ -137,7 +137,7 @@ export function ResultPage() {
 
 export function CertificatePage() {
   const { id } = useParams(), { course, mine, user, person } = useStore(), c = course(id), e = mine(id)
-  if (!c || !e?.cert) return <div className="wrap page"><Empty level="h1" title="No certificate yet" text="Complete every lesson in the course to earn it.">{c && <Btn to={`/learn/${id}`}>Continue course</Btn>}</Empty></div>
+  if (!c || !e?.cert) return <div className="wrap page"><Empty level="h1" title="No certificate yet" text="Complete every lesson and pass every module quiz to earn it.">{c && <Btn to={`/learn/${id}`}>Continue course</Btn>}</Empty></div>
   return <div className="wrap page stack l center" style={{ textAlign: 'left' }}><div className="row between no-print" style={{ width: '100%', maxWidth: 940 }}><h1>Your certificate</h1><div className="row"><Btn icon={Printer} onClick={() => window.print()}>Print or save as PDF</Btn><Btn kind="line" to={`/verify?id=${e.cert}`}>Verify</Btn></div></div>
     <style>{'@media print{@page{size:A4 landscape;margin:8mm}}'}</style><div className="cert"><div><div><h2>Certificate of completion</h2><p className="cert-brand"><Mark />{BRAND.name} Academy</p></div><div><p>This certifies that</p><p className="who">{user.name}</p><p style={{ marginTop: '2cqw' }}>has completed every lesson of</p><p className="what">{c.title}</p></div><footer><span><b>{person(c.teacher)?.name}</b>Teacher</span><span><b>{day(e.completedAt)}</b>Date completed</span><span><b>{e.cert}</b>Certificate ID</span></footer></div></div></div>
 }

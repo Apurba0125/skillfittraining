@@ -15,7 +15,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from learning.models import (Attempt, ContactMessage, Course, Department, Doubt, Enrolment, LiveClass, Module, Lesson, Notification,
+from learning.models import (Attempt, ChatAnswer, ContactMessage, Course, Department, Doubt, Enrolment, LiveClass, Module, Lesson, Notification,
                              Order, OtpCode, Question, Review, User, WeeklyTest)
 
 DATA = Path(__file__).resolve().parents[2] / 'fixtures' / 'demo.json'
@@ -31,7 +31,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, reset=False, **opts):
         if reset:
-            for m in [Notification, ContactMessage, Review, Doubt, Attempt, Enrolment, Order, OtpCode, LiveClass, WeeklyTest, Course, Department]:
+            for m in [Notification, ContactMessage, ChatAnswer, Review, Doubt, Attempt, Enrolment, Order, OtpCode, LiveClass, WeeklyTest, Course, Department]:
                 m.objects.all().delete()
             # Real administrators (not the demo ones) are kept, so a reset never locks you out of the admin panel
             User.objects.exclude(role=User.Role.ADMIN, email__regex=r'^(?!.*@skillfittraining\.test$)').delete()

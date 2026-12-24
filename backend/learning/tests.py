@@ -1,4 +1,7 @@
+import io
+import json
 import re
+import urllib.error
 from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
@@ -6,13 +9,20 @@ from unittest import mock
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
-from . import payments
-from .models import Attempt, Course, Department, Enrolment, Lesson, Notification, Order, OtpCode, User, WeeklyTest
+from . import messaging, payments
+from .auth import find_user
+from .models import (Attempt, Course, Department, Enrolment, Lesson, ModuleQuiz, Notification, Order, OtpCode, QuizQuestion, Review, Upload, User,
+                     WeeklyTest)
 
 PW = 'skillfit-demo'
+
+
+def quiz_body(need=2, n=3):
+    """A module quiz as the course editor sends it. The right option is always the second."""
+    return {'marks': 1, 'pass': need, 'questions': [{'q': f'Question {i}', 'o': ['w', 'x', 'y', 'z'], 'a': 1, 'why': 'Because'} for i in range(n)]}
 
 
 class Base(TestCase):
@@ -175,7 +185,13 @@ class Api(Base):
             r = self.post('/api/courses/maths-class-10/progress', {'lesson': l.pk, 'action': 'done'})
         e = Enrolment.objects.get(student=self.student, course=c)
         self.assertTrue(e.certificate_id.startswith('SC-'))
-        self.assertEqual(self.client.get(f'/api/certificates/{e.certificate_id.lower()}').json()['name'], self.student.name)
+        self.assertEqual(self.client.get('/api/state').json()['learn'][str(self.student.pk)][e.course.slug]['cert'], self.student.user_code)
+        both = [e.course.slug, 'python-first-steps']  # the ID is the student's, so it answers with every certificate they hold
+        for cert, slugs in ((self.student.user_code, both), ('sf' + self.student.user_code[-6:], both), (e.certificate_id.lower(), [e.course.slug])):
+            r = self.client.get(f'/api/certificates/{cert}').json()
+            self.assertEqual((r['name'], [c['courseId'] for c in r['certificates']]), (self.student.name, slugs))
+        for other in (self.teacher.user_code, self.student.email, 'SFS'):
+            self.assertEqual(self.client.get(f'/api/certificates/{other}').status_code, 404)
         self.post('/api/courses/maths-class-10/progress', {'lesson': lesson.pk, 'action': 'note', 'text': 'my note'})
         self.assertEqual(self.client.get('/api/state').json()['learn'][str(self.student.pk)]['maths-class-10']['notes'][str(lesson.pk)], 'my note')
 
@@ -268,7 +284,7 @@ class Api(Base):
 SMS = []
 
 
-def fake_sms(mobile, text):
+def fake_sms(mobile, code, text):
     SMS.append((mobile, text))
 
 
@@ -276,8 +292,34 @@ def code_in(text):
     return re.search(r'\b(\d{6})\b', text).group(1)
 
 
+@override_settings(SMS_SENDS=True, FAST2SMS_API_KEY='key', FAST2SMS_OTP_ID='77', FAST2SMS_SENDER_ID='SKLFIT', FAST2SMS_MESSAGE_ID='111')
+class Fast2Sms(SimpleTestCase):
+    def send(self, route, reply=b'{"return": true}'):
+        answer = {'side_effect': reply} if isinstance(reply, Exception) else {'return_value': io.BytesIO(reply)}
+        with override_settings(FAST2SMS_ROUTE=route), mock.patch('urllib.request.urlopen', **answer) as urlopen:
+            messaging.send_sms_code('9812345678', '012345', '012345 is your code')
+        req = urlopen.call_args[0][0]
+        self.assertEqual(req.get_header('Authorization'), 'key')
+        return req
+
+    def test_routes(self):
+        req = self.send('otp')
+        self.assertEqual((req.method, req.full_url), ('POST', 'https://www.fast2sms.com/dev/otp/send'))
+        self.assertEqual(json.loads(req.data), {'mobile': '9812345678', 'otp_id': '77', 'otp': '012345', 'otp_length': 6, 'otp_expiry': 10})
+        req = self.send('dlt')
+        self.assertEqual(req.get_method(), 'GET')
+        self.assertTrue(req.full_url.endswith('/dev/bulkV2?route=dlt&sender_id=SKLFIT&message=111&variables_values=012345&numbers=9812345678'))
+        self.assertEqual(json.loads(self.send('q').data), {'route': 'q', 'message': '012345 is your code', 'numbers': '9812345678'})
+
+    def test_refusals_become_send_errors(self):
+        refused = urllib.error.HTTPError('u', 400, 'Bad', {}, io.BytesIO(b'{"return": false}'))
+        for reply in (b'{"return": false, "message": "Invalid OTP ID"}', b'<html>', refused, TimeoutError()):
+            with self.assertLogs('learning.messaging', 'ERROR'), self.assertRaises(messaging.SendError):
+                self.send('otp', reply)
+
+
 @override_settings(PAYMENT_GATEWAY='test', OTP_RESEND_SECONDS=0, DEFAULT_STUDENT_PASSWORD='skill@2026', SITE_URL='http://testserver')
-@mock.patch('learning.messaging.send_sms', fake_sms)
+@mock.patch('learning.messaging.send_sms_code', fake_sms)
 class Registration(Base):
     """A visitor verifies email and mobile, adds courses, pays, and gets an account and an email with the login details."""
 
@@ -485,6 +527,8 @@ class AdminPages(Base):
         self.assertEqual((c.status, c.price), ('draft', Decimal('1299.50')))
         body = {'title': 'Contract Law', 'cat': c.department.slug, 'teacher': str(self.teacher.pk), 'price': '799', 'status': 'published', 'blurb': 'Offer, acceptance and consideration.',
                 'outcomes': ['Spot a valid contract'], 'modules': [{'id': 'm1', 'title': 'Basics', 'lessons': [{'id': 'l1', 'title': 'What is a contract', 'min': 10}]}]}
+        self.assertIn('needs a quiz', self.post('/api/courses', body).json()['error'])
+        body['modules'][0]['quiz'] = quiz_body()
         r = self.post('/api/courses', body)
         self.assertEqual(r.status_code, 200, r.content)
         new = Course.objects.get(slug=r.json()['course'])
@@ -596,3 +640,262 @@ class CoverPicture(Base):
         course.refresh_from_db()
         self.assertFalse(course.cover_image)
         self.assertFalse(course.cover_image.storage.exists(name))
+
+
+class TeacherPhoto(Base):
+    PNG = CoverPicture.PNG
+
+    def upload(self, name='me.png', data=PNG):
+        return self.client.post('/api/uploads', {'kind': 'photo', 'file': SimpleUploadedFile(name, data, 'image/png')}, HTTP_X_CSRFTOKEN=self.csrf())
+
+    def shown(self):
+        return next(x for x in self.client_class().get('/api/state').json()['users'] if x['id'] == str(self.teacher.pk))['photo']
+
+    def test_teacher_adds_keeps_and_removes_a_photo(self):
+        self.as_(self.teacher)
+        self.assertIsNone(self.shown())
+        self.assertIn('picture', self.upload(data=b'<html></html>').json()['error'])
+        me = {'name': self.teacher.name, 'title': 'Physics', 'bio': 'Hello'}
+        self.assertEqual(self.post('/api/me', {**me, 'photo': {'upload': self.upload().json()['upload']}}).status_code, 200)
+        photo = self.shown()  # visitors see it
+        self.assertTrue(photo['url'].endswith('.png'))
+        self.post('/api/me', {**me, 'photo': photo})  # saved again unchanged
+        self.post('/api/me', me)
+        self.assertEqual(self.shown(), photo)
+        self.teacher.refresh_from_db()
+        name, storage = self.teacher.photo.name, self.teacher.photo.storage
+        self.post('/api/me', {**me, 'photo': None})
+        self.assertIsNone(self.shown())
+        self.assertFalse(storage.exists(name))
+
+    def test_admin_adds_a_photo(self):
+        self.as_(self.admin)
+        token = self.upload().json()['upload']
+        t = {'name': self.teacher.name, 'email': self.teacher.email, 'role': 'teacher'}
+        self.assertEqual(self.post(f'/api/admin/users/{self.teacher.pk}', {**t, 'photo': {'upload': token}}).status_code, 200)
+        self.assertTrue(self.shown()['url'].endswith('.png'))
+        self.teacher.refresh_from_db()
+        self.teacher.photo.delete(save=False)
+
+    def test_student_photo_is_only_for_them_and_staff(self):
+        def seen(client):
+            return next((x['photo'] for x in client.get('/api/state').json()['users'] if x['id'] == str(self.student.pk)), None)
+        Review.objects.create(student=self.student, course=Course.objects.filter(status='published').first(), stars=5, text='Good')  # visitors see the name of a reviewer
+        self.as_(self.student)
+        first = self.upload().json()['upload']
+        token = self.upload().json()['upload']
+        self.assertFalse(Upload.objects.filter(token=first).exists())  # chosen, then changed before saving
+        self.assertEqual(self.post('/api/me', {'name': self.student.name, 'photo': {'upload': token}}).status_code, 200)
+        self.assertTrue(seen(self.client)['url'].endswith('.png'))
+        visitor = self.client_class()
+        self.assertIn(str(self.student.pk), [x['id'] for x in visitor.get('/api/state').json()['users']])
+        self.assertIsNone(seen(visitor))
+        for who in (self.teacher, self.admin):
+            c = self.client_class()
+            c.force_login(who)
+            self.assertTrue(seen(c))
+        r = self.client.post('/api/uploads', {'kind': 'cover', 'file': SimpleUploadedFile('a.png', self.PNG, 'image/png')}, HTTP_X_CSRFTOKEN=self.csrf())
+        self.assertEqual(r.status_code, 403)
+        self.post('/api/me', {'name': self.student.name, 'photo': None})
+        self.assertIsNone(seen(self.client))
+
+
+class UserIds(Base):
+    def test_each_role_has_its_own_kind_of_id(self):
+        self.assertRegex(self.student.user_code, r'^SFS\d{6}$')
+        self.assertRegex(self.teacher.user_code, r'^SFT\d{6}$')
+        self.assertRegex(self.admin.user_code, r'^SF\d{6}$')
+        number = self.student.user_code[-6:]
+        t = User(email='new@example.com', name='New Teacher', role='teacher')
+        with mock.patch('learning.models.secrets.choice', side_effect=[*number, *'000001']):  # a number in use is not given again
+            t.save()
+        self.assertEqual(t.user_code, 'SFT000001')
+        for login in (self.student.user_code, 'sf' + number):  # the ID from before the letters still works
+            self.assertEqual(find_user(login), self.student)
+        self.assertIsNone(find_user('SF12'))
+        t.role = 'student'
+        t.save(update_fields=['role'])
+        t.refresh_from_db()
+        self.assertEqual(t.user_code, 'SFS000001')
+
+
+class ChatAnswers(Base):
+    QA = {'question': 'Do you have a hostel?', 'answer': 'No.\nAll classes are online.', 'keywords': 'room, stay', 'button': True}
+
+    def chat(self, client=None):
+        return (client or self.client_class()).get('/api/state').json()['chat']
+
+    def test_admin_writes_answers_for_the_chat(self):
+        self.as_(self.admin)
+        self.assertEqual(self.post('/api/admin/chat', {**self.QA, 'question': ''}).json()['field'], 'question')
+        self.assertEqual(self.post('/api/admin/chat', {**self.QA, 'answer': ' '}).json()['field'], 'answer')
+        self.assertEqual(self.post('/api/admin/chat', self.QA).status_code, 200)
+        self.assertEqual(self.post('/api/admin/chat', {**self.QA, 'question': 'do you have a HOSTEL?'}).json()['field'], 'question')
+        x = self.chat()[0]  # visitors get it
+        self.assertEqual({k: x[k] for k in self.QA}, self.QA)
+        self.assertEqual(self.post(f'/api/admin/chat/{x["id"]}', {**x, 'active': False}).status_code, 200)
+        self.assertEqual((self.chat(), len(self.chat(self.client))), ([], 1))  # turned off: only administrators see it
+        self.post(f'/api/admin/chat/{x["id"]}/delete')
+        self.assertEqual(self.chat(self.client), [])
+
+    def test_others_cannot(self):
+        for who in (self.student, self.teacher):
+            self.as_(who)
+            self.assertEqual(self.post('/api/admin/chat', self.QA).status_code, 403)
+
+
+class VideoAndQuiz(Base):
+    """Teacher uploads, administrator approves, student watches 80% and passes the quiz, then the next module opens."""
+    SLUG = 'mechanics-jee'
+    URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+
+    def setUp(self):
+        super().setUp()
+        self.c = Course.objects.get(slug=self.SLUG)
+        Enrolment.objects.filter(student=self.student, course=self.c).delete()
+        self.e = Enrolment.objects.create(student=self.student, course=self.c)
+        self.m1, self.m2 = self.c.modules.all()[:2]
+        self.l1 = self.m1.lessons.first()
+        self.m1.lessons.exclude(pk=self.l1.pk).delete()
+
+    def seen(self, who=None):
+        self.as_(who or self.student)
+        s = self.client.get('/api/state').json()
+        return next(c for c in s['courses'] if c['id'] == self.SLUG), s['learn'].get(str(self.student.pk), {}).get(self.SLUG)
+
+    def progress(self, **d):
+        return self.post(f'/api/courses/{self.SLUG}/progress', {'lesson': self.l1.pk, **d})
+
+    def later(self, seconds):
+        self.e.watched.update(updated_at=timezone.now() - timedelta(seconds=seconds))
+
+    def quiz(self, module):
+        q = ModuleQuiz.objects.create(module=module, pass_marks=2)
+        for i in range(3):
+            QuizQuestion.objects.create(quiz=q, order=i, text=f'Q{i}', option_a='w', option_b='x', option_c='y', option_d='z', correct='B', explanation='Because')
+
+    def test_the_whole_path(self):
+        self.quiz(self.m1)
+        self.as_(self.teacher)
+        self.assertEqual(self.post(f'/api/lessons/{self.l1.pk}/video', {'video': self.URL, 'seconds': 100}).status_code, 200)
+        self.assertTrue(Notification.objects.filter(user=self.admin, link='/admin/videos').exists())
+        # not approved: the student sees that it is coming, not the video
+        c, _ = self.seen()
+        x = c['modules'][0]['lessons'][0]
+        self.assertTrue(x['waiting'])
+        self.assertEqual((x['video'], x['videoFile']), ('', None))
+        self.assertEqual(self.progress(action='done').status_code, 403)
+        self.assertEqual(self.post(f'/api/admin/lessons/{self.l1.pk}/video', {'approve': True}).status_code, 403)  # students cannot approve
+        self.as_(self.teacher)
+        self.assertEqual(self.post(f'/api/admin/lessons/{self.l1.pk}/video', {'approve': True}).status_code, 403)  # nor can the teacher
+        self.as_(self.admin)
+        self.assertEqual(self.post(f'/api/admin/lessons/{self.l1.pk}/video', {'approve': False}).json()['field'], 'note')
+        self.post(f'/api/admin/lessons/{self.l1.pk}/video', {'approve': False, 'note': 'No sound'})
+        self.assertTrue(Notification.objects.filter(user=self.teacher, text__contains='No sound').exists())
+        self.post(f'/api/admin/lessons/{self.l1.pk}/video', {'approve': True})
+        c, mine = self.seen()
+        self.assertEqual(c['modules'][0]['lessons'][0]['video'], self.URL)
+        # the next module and the quiz are closed
+        self.assertFalse(mine['modules'][str(self.m2.pk)]['open'])
+        self.assertNotIn('notes', {k for k, v in c['modules'][1]['lessons'][0].items() if v})
+        l2 = self.m2.lessons.first()
+        self.assertEqual(self.progress(lesson=l2.pk, action='done').status_code, 403)
+        self.assertEqual(self.post(f'/api/courses/{self.SLUG}/quiz/{self.m1.pk}', {'answers': [1, 1, 1]}).status_code, 403)
+        self.assertEqual(c['modules'][0]['quiz']['questions'], [])
+        # watching
+        self.assertIn('80%', self.progress(action='done').json()['error'])
+        self.progress(action='watch', ranges=[], duration=100)
+        self.assertEqual(self.progress(action='watch', ranges=[[0, 100]], duration=100).json()['watched'], 0)  # too fast to be true
+        self.later(60)
+        self.assertEqual(self.progress(action='watch', ranges=[[0, 40], [30, 50]], duration=1).json()['watched'], 50)  # our own length counts, and overlaps count once
+        self.later(60)
+        self.assertEqual(self.progress(action='watch', ranges=[[0, 50], [71, 100]], duration=100).json()['watched'], 79)  # the skipped part does not count
+        self.assertEqual(self.progress(action='done').status_code, 403)
+        r = self.progress(action='watch', ranges=[[69, 72]], duration=100, at=72).json()
+        self.assertTrue(r['done'])
+        # the quiz: fail, then pass
+        c, mine = self.seen()
+        self.assertEqual(mine['watched'][str(self.l1.pk)], {'pct': 81, 'at': 72.0})
+        self.assertTrue(mine['modules'][str(self.m1.pk)]['ready'])
+        self.assertNotIn('a', c['modules'][0]['quiz']['questions'][0])
+        r = self.post(f'/api/courses/{self.SLUG}/quiz/{self.m1.pk}', {'answers': [1, 0, 0]}).json()
+        self.assertEqual((r['result']['score'], r['result']['passed']), (1, False))
+        self.assertNotIn('"why"', json.dumps(r['state']['courses'][0]['modules'][0]))
+        self.assertFalse(self.seen()[1]['modules'][str(self.m2.pk)]['open'])
+        r = self.post(f'/api/courses/{self.SLUG}/quiz/{self.m1.pk}', {'answers': [1, 1, 0]}).json()
+        self.assertTrue(r['result']['passed'])
+        c, mine = self.seen()
+        self.assertTrue(mine['modules'][str(self.m2.pk)]['open'])
+        self.assertEqual(c['modules'][0]['quiz']['questions'][0]['a'], 1)
+        self.assertEqual(self.progress(lesson=l2.pk, action='done').status_code, 200)
+
+    def test_certificate_needs_the_last_quiz(self):
+        last = self.c.modules.last()
+        self.quiz(last)
+        for l in self.c.lessons():
+            self.as_(self.student)
+            self.assertEqual(self.progress(lesson=l.pk, action='done').status_code, 200)
+        self.e.refresh_from_db()
+        self.assertIsNone(self.e.certificate_id)
+        self.assertLess(self.e.progress(), 100)
+        self.post(f'/api/courses/{self.SLUG}/quiz/{last.pk}', {'answers': [1, 1, 1]})
+        self.e.refresh_from_db()
+        self.assertTrue(self.e.certificate_id)
+        self.assertEqual(self.e.progress(), 100)
+        self.as_(self.admin)
+        row = next(x for x in self.client.get('/api/state').json()['enrolments'] if x['uid'] == str(self.student.pk) and x['course'] == self.SLUG)
+        self.assertEqual(row['progress'], 100)
+
+    def test_the_editor_saves_quizzes_and_asks_for_them(self):
+        self.as_(self.teacher)
+        c, _ = self.seen(self.teacher)
+        url = f'/api/courses/{self.SLUG}'
+        self.assertEqual(self.post(url, c).status_code, 200)  # modules published before quizzes existed may stay
+        c['modules'][0]['quiz'] = quiz_body(need=9)
+        self.assertIn('no more than the total, 3', self.post(url, c).json()['error'])
+        c['modules'][0]['quiz'] = quiz_body()
+        c['modules'][0]['lessons'][0].update(video=self.URL, videoSeconds=90.4)
+        self.assertEqual(self.post(url, c).status_code, 200)
+        self.l1.refresh_from_db()
+        self.assertEqual((self.l1.video_status, self.l1.video_seconds), ('pending', 90))
+        c, _ = self.seen(self.teacher)
+        self.assertEqual(c['modules'][0]['quiz']['pass'], 2)
+        self.assertEqual(self.post(url, {**c, 'modules': [{**c['modules'][0], 'quiz': None}, *c['modules'][1:]]}).status_code, 400)  # cannot be taken away
+        new = {'id': 'mx', 'title': 'Extra', 'lessons': [{'id': 'lx', 'title': 'More', 'min': 5}]}
+        self.assertIn('needs a quiz', self.post(url, {**c, 'modules': [*c['modules'], new]}).json()['error'])
+        # saving again keeps an approval; a new link needs a new one
+        Lesson.objects.filter(pk=self.l1.pk).update(video_status='approved')
+        self.post(url, self.seen(self.teacher)[0])
+        self.l1.refresh_from_db()
+        self.assertEqual(self.l1.video_status, 'approved')
+        self.post(f'/api/lessons/{self.l1.pk}/video', {'video': 'https://vimeo.com/76979871'})
+        self.l1.refresh_from_db()
+        self.assertEqual(self.l1.video_status, 'pending')
+        guest = next(x for x in self.client_class().get('/api/state').json()['courses'] if x['id'] == self.SLUG)
+        self.assertEqual((guest['modules'][0]['quiz']['count'], guest['modules'][0]['quiz']['questions']), (3, []))
+
+    def test_a_course_without_quizzes_cannot_be_published(self):
+        self.as_(self.admin)
+        url = '/api/admin/courses/operating-systems/status'
+        self.assertIn('Add a quiz', self.post(url, {'status': 'published'}).json()['error'])
+        for m in Course.objects.get(slug='operating-systems').modules.all():
+            self.quiz(m)
+        self.assertEqual(self.post(url, {'status': 'published'}).status_code, 200)
+
+    def test_other_teachers_cannot_change_the_video(self):
+        other = User.objects.filter(role='teacher').exclude(pk=self.c.teacher_id).first()
+        self.as_(other)
+        self.assertEqual(self.post(f'/api/lessons/{self.l1.pk}/video', {'video': self.URL}).status_code, 403)
+
+    def test_media_answers_range_requests(self):
+        from django.test import RequestFactory
+        from config.media import media
+        up = Upload.objects.create(owner=self.teacher, kind='video', file=SimpleUploadedFile('r.mp4', b'0123456789'), name='r.mp4')
+        try:
+            r = media(RequestFactory().get('/', headers={'Range': 'bytes=2-4'}), up.file.name)
+            self.assertEqual((r.status_code, b''.join(r.streaming_content), r['Content-Range']), (206, b'234', 'bytes 2-4/10'))
+            r = media(RequestFactory().get('/'), up.file.name)
+            self.assertEqual((r.status_code, b''.join(r.streaming_content)), (200, b'0123456789'))
+            r.close()
+        finally:
+            up.file.delete(save=False)

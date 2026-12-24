@@ -1,7 +1,8 @@
+import { useStore } from '../store'
 import { Motif } from './Cover'
 import { Plane } from './Plane'
 
-/* Drawn teacher portraits. The look is picked from the person's id, so it never changes. */
+/* A teacher's own photo, or a drawn portrait when they have none. The drawn look is picked from the person's id, so it never changes. */
 const SKIN = ['#e9b48c', '#c98d63', '#f0c5a0', '#b67a52', '#dca57b']
 const HAIR = ['#2a1d1b', '#1c1a26', '#3b2620', '#241a2e', '#4a3027']
 const WEAR = ['#2b3fd0', '#8c2340', '#0f7c86', '#e8613c', '#6a4bb0']
@@ -20,6 +21,8 @@ const FRONT = {
 }
 const LOOK = { t1: 1, t2: 0, t3: 2, t4: 3, t5: 4 } // chosen looks; everyone else gets one from their id
 export function Portrait({ id = 'x', size = 56, tall }) {
+  const photo = useStore().person(id)?.photo?.url
+  if (photo) return <img className={tall ? 'portrait tall' : 'portrait'} src={photo} alt="" loading="lazy" style={tall ? undefined : { width: size, height: size }} />
   const n = [...id].reduce((a, c) => a + c.charCodeAt(0), 0), i = LOOK[id] ?? n % 5
   const skin = SKIN[(n + 1) % 5], hair = HAIR[i], wear = WEAR[(n + 2) % 5]
   return (

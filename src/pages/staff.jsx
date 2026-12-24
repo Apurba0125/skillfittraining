@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowUp, FileText, ImageIcon, Plus, Trash2, Video } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, FileText, Plus, Trash2, Video } from 'lucide-react'
 import { day, isUrl, liveStatus, newId, time, useStore } from '../store'
 import { allLessons, COVER_COLORS, LANGS, LEVELS } from '../data/courses'
 import { isOpen, scoreTest } from '../data/tests'
-import { fileSize, MAX_COVER_MB, MAX_MB, MAX_NOTES_MB, saveFile } from '../files'
-import { Badge, Btn, Chips, Empty, Field, Head, IconBtn, Modal, Options, Stat } from '../components/ui'
+import { MAX_COVER_MB, MAX_MB, MAX_NOTES_MB, measureVideo, saveFile } from '../files'
+import { Avatar, Badge, Btn, Chips, Empty, Field, Head, IconBtn, Modal, Options, Stat } from '../components/ui'
 import { Cover, MOTIFS } from '../components/Cover'
+import { Attached, Picture } from '../components/Picture'
 import { dayName, LiveRow, useForm } from '../components/bits'
 import { NotFound } from './public'
+import { VideoBadge } from './videos'
 
 const STATUS = { draft: ['', 'Draft'], review: ['gold', 'In review'], published: ['ok', 'Published'], unpublished: ['red', 'Unpublished'] }
 const Status = ({ v }) => <Badge tone={STATUS[v][0]}>{STATUS[v][1]}</Badge>
@@ -35,31 +37,41 @@ export function TeachCourses() {
     <Modal open={!!del} onClose={() => setDel(null)} title="Delete this draft?"><p>“{del?.title || 'Untitled course'}”, its lessons, uploaded files and weekly tests will be removed. This cannot be undone.</p><div className="row"><Btn kind="red" onClick={async () => { const r = await act.removeDraft(del.id); setDel(null); if (!r.error) act.toast('Draft deleted') }}>Delete draft</Btn><Btn kind="line" onClick={() => setDel(null)}>Keep it</Btn></div></Modal></div>
 }
 
-const blankLesson = () => ({ id: newId('l'), title: '', min: 10, video: '', videoFile: null, notes: '', notesFile: null })
-const blank = (uid, cat) => ({ id: newId('c-'), isNew: true, title: '', cat, motif: 'ledger', color: COVER_COLORS[6], image: null, teacher: uid, level: 'Beginner', lang: 'English', rating: 0, ratings: 0, learners: 0, price: 0, status: 'draft', blurb: '', outcomes: [], needs: ['No prior study needed'], modules: [{ id: newId('m'), title: 'Module 1', lessons: [blankLesson()] }] })
-const move = (a, i, d) => { const b = [...a], j = i + d; if (j < 0 || j >= b.length) return a; [b[i], b[j]] = [b[j], b[i]]; return b }
+const blankQ = () => ({ k: newId('q'), q: '', o: ['', '', '', ''], a: 0, why: '' })
+const newQuiz = () => ({ marks: 1, pass: 1, questions: [blankQ()] })
 
-// A file chosen for a lesson: its name and size, with a way to take it off
-// The course's own cover picture, shown instead of the colour and drawing
-function CoverPicture({ image, set }) {
-  const [busy, setBusy] = useState(false), [err, setErr] = useState('')
-  const pick = async (e) => {
-    const file = e.target.files?.[0]; e.target.value = ''
-    if (!file) return
-    const bad = file.size > MAX_COVER_MB * 1e6 ? `Choose a picture under ${MAX_COVER_MB} MB.` : !/^image\/(png|jpeg|webp)$/.test(file.type) ? 'Choose a PNG, JPG or WebP picture.' : ''
-    setErr(bad); if (bad) return
-    setBusy(true); const r = await saveFile(file, 'cover'); setBusy(false)
-    if (r.error) return setErr(r.error)
-    set({ upload: r.upload, name: r.name, size: r.size, url: r.url })
-  }
-  return image ? <div className="field"><span className="label">Cover picture</span><Attached icon={ImageIcon} file={image} onRemove={() => set(null)} /><span className="small mute">Shown instead of the colour and drawing. Remove it to use them again.</span></div>
-    : <Field label="Cover picture (optional)" error={err} hint={busy ? 'Uploading…' : `Your own picture instead of the drawing: PNG, JPG or WebP, up to ${MAX_COVER_MB} MB. Wide pictures (16:10, such as 1600 × 1000) fit best.`}><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={pick} /></Field>
+// One question with four options, for weekly tests and module quizzes
+function QuestionEdit({ q, i, n, set, shift, remove, err, disabled }) {
+  return <fieldset className="card stack qedit" disabled={disabled} aria-label={`Question ${i + 1}`}><div className="row between"><h3>Question {i + 1}</h3><div className="row tight"><IconBtn label={`Move question ${i + 1} up`} icon={ArrowUp} disabled={i === 0} onClick={() => shift(-1)} /><IconBtn label={`Move question ${i + 1} down`} icon={ArrowDown} disabled={i === n - 1} onClick={() => shift(1)} /><IconBtn label={`Remove question ${i + 1}`} icon={Trash2} disabled={n === 1} onClick={remove} /></div></div>
+    {err && <p className="err" role="alert">{err}</p>}
+    <Field label="Question"><textarea style={{ minHeight: 76 }} value={q.q} onChange={(e) => set({ q: e.target.value })} /></Field>
+    <div className="stack s" role="group" aria-label={`Options for question ${i + 1}`}><span className="small mute">Options. Select the right answer with the circle.</span>{q.o.map((v, j) => <div key={j} className="row tight opt-edit"><input type="radio" name={`right-${q.k}`} aria-label={`Option ${'ABCD'[j]} is right`} checked={q.a === j} onChange={() => set({ a: j })} /><span className="strong" aria-hidden>{'ABCD'[j]}</span><div className="field grow"><input aria-label={`Question ${i + 1} option ${'ABCD'[j]}`} value={v} onChange={(e) => set({ o: q.o.map((x, m) => (m === j ? e.target.value : x)) })} /></div></div>)}</div>
+    <Field label="Explanation (optional)"><input value={q.why} onChange={(e) => set({ why: e.target.value })} /></Field></fieldset>
 }
 
-const Attached = ({ icon: Icon, file, onRemove }) => <div className="attached"><Icon size={18} aria-hidden /><span className="grow"><span className="strong">{file.name}</span> <span className="mute small">{fileSize(file.size)}</span></span><button type="button" className="link red" onClick={onRemove}>Remove</button></div>
+// The quiz at the end of a module, with the marks a student needs to go on
+function QuizFields({ quiz, set, n }) {
+  if (!quiz) return <div className="hint-box row between"><span className="small">Module {n} has no quiz. Every new module needs one: students must pass it to open the next module.</span><Btn size="sm" kind="line" icon={Plus} onClick={() => set(newQuiz())}>Add a quiz</Btn></div>
+  const qs = quiz.questions, total = qs.length * (Number(quiz.marks) || 0), put = (questions) => set({ ...quiz, questions })
+  return <details className="acc quiz-edit"><summary><span>Module {n} quiz <span className="small mute">{qs.length} {qs.length === 1 ? 'question' : 'questions'}, {quiz.pass || 0} of {total} marks to pass</span></span><ChevronDown size={20} aria-hidden /></summary><div className="stack">
+    <p className="small mute">Students take this after completing every lesson of the module. They must reach the pass marks to open the next module, and can try again until they do.</p>
+    <div className="pair"><Field label="Marks for each right answer"><input type="number" min="0.25" step="0.25" value={quiz.marks} onChange={(e) => set({ ...quiz, marks: e.target.value })} /></Field><Field label="Marks needed to pass" hint={`Out of ${total}`} error={Number(quiz.pass) > total ? `The total is only ${total}.` : ''}><input type="number" min="0.25" max={total} step="0.25" value={quiz.pass} onChange={(e) => set({ ...quiz, pass: e.target.value })} /></Field></div>
+    {qs.map((q, i) => <QuestionEdit key={q.k} q={q} i={i} n={qs.length} set={(d) => put(qs.map((x, j) => (j === i ? { ...x, ...d } : x)))} shift={(d) => put(move(qs, i, d))} remove={() => put(qs.filter((_, j) => j !== i))} />)}
+    <div><Btn size="sm" kind="soft" icon={Plus} onClick={() => put([...qs, blankQ()])}>Add question</Btn></div></div></details>
+}
+
+const blankLesson = () => ({ id: newId('l'), title: '', min: 10, video: '', videoFile: null, notes: '', notesFile: null })
+const blank = (uid, cat) => ({ id: newId('c-'), isNew: true, title: '', cat, motif: 'ledger', color: COVER_COLORS[6], image: null, teacher: uid, level: 'Beginner', lang: 'English', rating: 0, ratings: 0, learners: 0, price: 0, status: 'draft', blurb: '', outcomes: [], needs: ['No prior study needed'], modules: [{ id: newId('m'), title: 'Module 1', lessons: [blankLesson()], quiz: newQuiz() }] })
+const withKeys = (c) => { c.modules.forEach((m) => m.quiz?.questions.forEach((q) => { q.k = newId('q') })); return c }
+const move = (a, i, d) => { const b = [...a], j = i + d; if (j < 0 || j >= b.length) return a; [b[i], b[j]] = [b[j], b[i]]; return b }
+
+// The course's own cover picture, shown instead of the colour and drawing
+const CoverPicture = ({ image, set }) => <Picture kind="cover" label="Cover picture" image={image} set={set}
+  hint={`Your own picture instead of the drawing: PNG, JPG or WebP, up to ${MAX_COVER_MB} MB. Wide pictures (16:10, such as 1600 × 1000) fit best.`}
+  note="Shown instead of the colour and drawing. Remove it to use them again." />
 
 function LessonFields({ l, n, set }) {
-  const [busy, setBusy] = useState(''), [err, setErr] = useState({})
+  const [busy, setBusy] = useState(''), [sent, setSent] = useState(0), [err, setErr] = useState({})
   const pick = (k) => async (e) => {
     const file = e.target.files?.[0]; e.target.value = ''
     if (!file) return
@@ -67,25 +79,26 @@ function LessonFields({ l, n, set }) {
     const bad = file.size > mb * 1e6 ? `Choose a file under ${mb} MB.` : video && !file.type.startsWith('video/') ? 'Choose a video file, such as MP4 or WebM.' : ''
     setErr((p) => ({ ...p, [k]: bad })); if (bad) return
     setBusy(k)
-    const r = await saveFile(file, video ? 'video' : 'notes')
+    setSent(0)
+    const [r, seconds] = await Promise.all([saveFile(file, video ? 'video' : 'notes', setSent), video ? measureVideo(file) : null])
     setBusy('')
     if (r.error) return setErr((p) => ({ ...p, [k]: r.error }))
-    set({ [k]: { upload: r.upload, name: r.name, size: r.size, url: r.url }, ...(video ? { video: '' } : {}) })
+    set({ [k]: { upload: r.upload, name: r.name, size: r.size, url: r.url }, ...(video ? { video: '', videoSeconds: seconds, ...(seconds ? { min: Math.max(1, Math.ceil(seconds / 60)) } : {}) } : {}) })
   }
   return <div className="pair" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' }}>
     <div className="stack s">{l.videoFile ? <div className="field"><span className="label">Lesson {n} video</span><Attached icon={Video} file={l.videoFile} onRemove={() => set({ videoFile: null })} /></div>
-      : <><Field label={`Lesson ${n} video`} error={err.videoFile} hint={busy === 'videoFile' ? 'Uploading… keep this page open' : `MP4 or WebM, up to ${MAX_MB} MB`}><input type="file" accept="video/*" disabled={!!busy} onChange={pick('videoFile')} /></Field>
-        <Field label="Or a video link" hint="YouTube, Vimeo or any https:// address"><input type="url" placeholder="https://" value={l.video} onChange={(e) => set({ video: e.target.value.trim() })} /></Field></>}</div>
+      : <Field label={`Lesson ${n} video`} error={err.videoFile} hint={busy === 'videoFile' ? `Uploading ${sent}%. Keep this page open` : `MP4 or WebM, up to ${MAX_MB} MB`}><input type="file" accept="video/*" disabled={!!busy} onChange={pick('videoFile')} /></Field>}
+      {l.videoStatus && <span className="row tight"><VideoBadge l={l} />{l.videoStatus === 'rejected' && <span className="small">{l.videoNote}</span>}</span>}</div>
     <div className="stack s"><Field label={`Lesson ${n} notes`} hint="Shown under the video"><textarea style={{ minHeight: 76 }} value={l.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
       {l.notesFile ? <Attached icon={FileText} file={l.notesFile} onRemove={() => set({ notesFile: null })} />
-        : <Field label="Notes file (optional)" error={err.notesFile} hint={busy === 'notesFile' ? 'Uploading…' : `PDF, slides, document or image, up to ${MAX_NOTES_MB} MB; students can download it`}><input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,image/*" disabled={!!busy} onChange={pick('notesFile')} /></Field>}</div>
+        : <Field label="Notes file (optional)" error={err.notesFile} hint={busy === 'notesFile' ? `Uploading ${sent}%` : `PDF, slides, document or image, up to ${MAX_NOTES_MB} MB; students can download it`}><input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,image/*" disabled={!!busy} onChange={pick('notesFile')} /></Field>}</div>
   </div>
 }
 
 export function CourseEditor() {
   const { id } = useParams(), { s, course, user, act, depts } = useStore(), go = useNavigate(), old = course(id), base = useBase(), admin = user.role === 'admin'
   const teachers = s.users.filter((u) => u.role === 'teacher' && (u.status === 'active' || u.id === old?.teacher))
-  const [c, setC] = useState(() => (old ? structuredClone(old) : blank(admin ? teachers[0]?.id ?? '' : user.id, depts[0]?.id ?? ''))), [busy, setBusy] = useState(false), [err, setErr] = useState({}), [out, setOut] = useState(c.outcomes.join('\n')), [need, setNeed] = useState(c.needs.join('\n'))
+  const [c, setC] = useState(() => (old ? withKeys(structuredClone(old)) : blank(admin ? teachers[0]?.id ?? '' : user.id, depts[0]?.id ?? ''))), [busy, setBusy] = useState(false), [err, setErr] = useState({}), [out, setOut] = useState(c.outcomes.join('\n')), [need, setNeed] = useState(c.needs.join('\n'))
   if (id && (!old || (old.teacher !== user.id && !admin))) return <NotFound what="course" />
   if (admin && !teachers.length) return <Empty level="h1" title="Add a teacher first" text="Every course belongs to a teacher."><Btn to="/admin/users?add=teacher">Add a teacher</Btn></Empty>
   const f = (k) => ({ value: c[k], onChange: (e) => setC((p) => ({ ...p, [k]: e.target.value })) })
@@ -101,7 +114,6 @@ export function CourseEditor() {
       if (!next.outcomes.length) x.out = 'Add at least one thing students will learn.'
       if (!allLessons(next).length || next.modules.some((m) => !m.title.trim()) || allLessons(next).some((l) => !l.title.trim() || !(l.min > 0))) x.mods = 'Every module needs a name, and every lesson needs a title and a length above 0.'
     }
-    if (allLessons(next).some((l) => l.video && !isUrl(l.video))) x.mods = 'Video links must start with http:// or https://.'
     setErr(x); if (Object.keys(x).length) { act.toast('Some details need fixing'); return }
     setBusy(true); const r = await act.saveCourse(next, send); setBusy(false)
     if (r.error) { setErr({ [['title', 'blurb', 'out', 'cat', 'price', 'teacher'].includes(r.field) ? r.field : 'mods']: r.error }); act.toast('Some details need fixing'); return }
@@ -113,14 +125,15 @@ export function CourseEditor() {
       {admin && <div className="pair"><Field label="Teacher" error={err.teacher}><select {...f('teacher')}><Options list={teachers.map((t) => ({ id: t.id, name: t.name }))} /></select></Field><Field label="Price (₹)" error={err.price} hint="0 makes the course free"><input type="number" min="0" step="1" {...f('price')} /></Field><Field label="Status" hint="Only published courses are in the catalogue"><select {...f('status')}><Options list={Object.entries(STATUS).map(([k, v]) => ({ id: k, name: v[1] }))} /></select></Field></div>}
       <Field label="What students will learn" error={err.out} hint="One per line"><textarea value={out} onChange={(e) => setOut(e.target.value)} /></Field><Field label="What they need before starting" hint="One per line"><textarea style={{ minHeight: 76 }} value={need} onChange={(e) => setNeed(e.target.value)} /></Field></div>
       <div className="stack"><h3>Cover</h3><Cover course={c} /><CoverPicture image={c.image} set={(image) => setC((p) => ({ ...p, image }))} />{!c.image && <><div className="chips" role="group" aria-label="Cover colour">{COVER_COLORS.map((x) => <button key={x} type="button" aria-label={`Colour ${x}`} aria-pressed={c.color === x} onClick={() => setC((p) => ({ ...p, color: x }))} style={{ width: 40, height: 40, borderRadius: 10, border: c.color === x ? '3px solid var(--ink)' : '1px solid var(--line)', background: x }} />)}</div><Field label="Drawing"><select {...f('motif')}><Options list={Object.keys(MOTIFS).map((k) => ({ id: k, name: k[0].toUpperCase() + k.slice(1) }))} /></select></Field></>}</div></div>
-    <section className="stack"><Head title="Modules and lessons" text={`Enrolled students see every lesson. Upload a video or give a link, and add notes they can read or download.${admin ? '' : ' The administrator sets the price.'}`} />
+    <section className="stack"><Head title="Modules and lessons" text={`Upload a video for each lesson, add notes, and end each module with a quiz.${admin ? '' : ' An administrator approves each video before students see it, and sets the price.'}`} />
       <p className="hint-box small">Uploaded videos and notes are stored on the server when you save the course. Keep this page open until each upload shows its file name.</p>
       {err.mods && <p className="err" role="alert">{err.mods}</p>}
       {c.modules.map((m, mi) => <div key={m.id} className="card stack"><div className="row" style={{ alignItems: 'end' }}><div className="grow"><Field label={`Module ${mi + 1} name`}><input value={m.title} onChange={(e) => mod(mi, (x) => ({ ...x, title: e.target.value }))} /></Field></div><div className="row tight"><IconBtn label="Move module up" icon={ArrowUp} disabled={mi === 0} onClick={() => setC((p) => ({ ...p, modules: move(p.modules, mi, -1) }))} /><IconBtn label="Move module down" icon={ArrowDown} disabled={mi === c.modules.length - 1} onClick={() => setC((p) => ({ ...p, modules: move(p.modules, mi, 1) }))} /><IconBtn label="Remove module" icon={Trash2} disabled={c.modules.length === 1} onClick={() => setC((p) => ({ ...p, modules: p.modules.filter((_, i) => i !== mi) }))} /></div></div>
         <div className="divide">{m.lessons.map((l, li) => <div key={l.id} className="stack s lesson-edit"><div className="row" style={{ alignItems: 'end' }}><div className="grow"><Field label={`Lesson ${li + 1} title`}><input value={l.title} onChange={(e) => les(mi, li, { title: e.target.value })} /></Field></div><div style={{ width: 110 }}><Field label="Minutes"><input type="number" min="1" value={l.min} onChange={(e) => les(mi, li, { min: Number(e.target.value) })} /></Field></div><div className="row tight"><IconBtn label="Move lesson up" icon={ArrowUp} disabled={li === 0} onClick={() => mod(mi, (x) => ({ ...x, lessons: move(x.lessons, li, -1) }))} /><IconBtn label="Move lesson down" icon={ArrowDown} disabled={li === m.lessons.length - 1} onClick={() => mod(mi, (x) => ({ ...x, lessons: move(x.lessons, li, 1) }))} /><IconBtn label="Remove lesson" icon={Trash2} onClick={() => mod(mi, (x) => ({ ...x, lessons: x.lessons.filter((_, i) => i !== li) }))} /></div></div>
           <LessonFields l={l} n={li + 1} set={(d) => les(mi, li, d)} /></div>)}</div>
-        <div><Btn size="sm" kind="soft" icon={Plus} onClick={() => mod(mi, (x) => ({ ...x, lessons: [...x.lessons, blankLesson()] }))}>Add lesson</Btn></div></div>)}
-      <div><Btn kind="line" icon={Plus} onClick={() => setC((p) => ({ ...p, modules: [...p.modules, { id: newId('m'), title: `Module ${p.modules.length + 1}`, lessons: [blankLesson()] }] }))}>Add module</Btn></div></section>
+        <div><Btn size="sm" kind="soft" icon={Plus} onClick={() => mod(mi, (x) => ({ ...x, lessons: [...x.lessons, blankLesson()] }))}>Add lesson</Btn></div>
+        <QuizFields quiz={m.quiz} n={mi + 1} set={(quiz) => mod(mi, (x) => ({ ...x, quiz }))} /></div>)}
+      <div><Btn kind="line" icon={Plus} onClick={() => setC((p) => ({ ...p, modules: [...p.modules, { id: newId('m'), title: `Module ${p.modules.length + 1}`, lessons: [blankLesson()], quiz: newQuiz() }] }))}>Add module</Btn></div></section>
     <div className="row">{admin ? <Btn disabled={busy} onClick={() => save(false)}>{old ? 'Save changes' : 'Create course'}</Btn> : c.status === 'published' ? <Btn disabled={busy} onClick={() => save(false)}>Save changes</Btn> : c.status === 'review' ? <Btn disabled={busy} onClick={() => save(true)}>Save and keep in review</Btn> : <><Btn disabled={busy} onClick={() => save(true)}>Send for review</Btn><Btn kind="line" disabled={busy} onClick={() => save(false)}>Save {c.status === 'draft' ? 'draft' : 'changes'}</Btn></>}<Btn kind="line" to={`${base}/courses`}>Cancel</Btn></div></div>
 }
 
@@ -141,7 +154,6 @@ export function TeachTests() {
     <Modal open={!!del} onClose={() => setDel(null)} title="Delete this weekly test?"><p>“{del?.title}” {del && takes(del).length ? `and the ${takes(del).length} result${takes(del).length > 1 ? 's' : ''} students have for it ` : ''}will be removed. This cannot be undone.</p><div className="row"><Btn kind="red" onClick={async () => { const r = await act.removeTest(del.id); setDel(null); if (!r.error) act.toast('Test deleted') }}>Delete test</Btn><Btn kind="line" onClick={() => setDel(null)}>Keep it</Btn></div></Modal></div>
 }
 
-const blankQ = () => ({ k: newId('q'), q: '', o: ['', '', '', ''], a: 0, why: '' })
 const pad = (n) => String(n).padStart(2, '0')
 const dateInput = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
 const tomorrow = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1); return d.toISOString() }
@@ -182,11 +194,7 @@ export function TestEditor() {
       <div className="pair" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' }}><Field label="Time allowed, in minutes" error={err.min}><input type="number" min="1" max="180" disabled={taken} {...f('min', true)} /></Field><Field label="Marks for a right answer" error={err.right}><input type="number" min="0.5" step="0.5" disabled={taken} {...f('right', true)} /></Field><Field label="Marks for a wrong answer" error={err.wrong} hint="0, or negative marking such as -1"><input type="number" max="0" step="0.25" disabled={taken} {...f('wrong', true)} /></Field></div>
       {taken && <p className="hint-box small">Students have already taken this test, so its questions, time and marks are locked to keep their scores fair. You can still change the title, week and opening day.</p>}</div>
     <section className="stack"><Head title={`Questions (${t.questions.length})`} text="Write each question with four options and choose the right one. The explanation is shown to students with their result." />{err.qs && <p className="err" role="alert">{err.qs}</p>}
-      {t.questions.map((q, i) => <fieldset key={q.k} className="card stack qedit" disabled={taken} aria-label={`Question ${i + 1}`}><div className="row between"><h3>Question {i + 1}</h3><div className="row tight"><IconBtn label={`Move question ${i + 1} up`} icon={ArrowUp} disabled={i === 0} onClick={() => setT((p) => ({ ...p, questions: move(p.questions, i, -1) }))} /><IconBtn label={`Move question ${i + 1} down`} icon={ArrowDown} disabled={i === t.questions.length - 1} onClick={() => setT((p) => ({ ...p, questions: move(p.questions, i, 1) }))} /><IconBtn label={`Remove question ${i + 1}`} icon={Trash2} disabled={t.questions.length === 1} onClick={() => setT((p) => ({ ...p, questions: p.questions.filter((_, j) => j !== i) }))} /></div></div>
-        {err[`q${i}`] && <p className="err" role="alert">{err[`q${i}`]}</p>}
-        <Field label="Question"><textarea style={{ minHeight: 76 }} value={q.q} onChange={(e) => setQ(i, { q: e.target.value })} /></Field>
-        <div className="stack s" role="group" aria-label={`Options for question ${i + 1}`}><span className="small mute">Options. Select the right answer with the circle.</span>{q.o.map((v, j) => <div key={j} className="row tight opt-edit"><input type="radio" name={`right-${q.k}`} aria-label={`Option ${'ABCD'[j]} is right`} checked={q.a === j} onChange={() => setQ(i, { a: j })} /><span className="strong" aria-hidden>{'ABCD'[j]}</span><div className="field grow"><input aria-label={`Question ${i + 1} option ${'ABCD'[j]}`} value={v} onChange={(e) => setQ(i, { o: q.o.map((x, n) => (n === j ? e.target.value : x)) })} /></div></div>)}</div>
-        <Field label="Explanation (optional)"><input value={q.why} onChange={(e) => setQ(i, { why: e.target.value })} /></Field></fieldset>)}
+      {t.questions.map((q, i) => <QuestionEdit key={q.k} q={q} i={i} n={t.questions.length} disabled={taken} err={err[`q${i}`]} set={(d) => setQ(i, d)} shift={(d) => setT((p) => ({ ...p, questions: move(p.questions, i, d) }))} remove={() => setT((p) => ({ ...p, questions: p.questions.filter((_, j) => j !== i) }))} />)}
       {!taken && <div><Btn kind="line" icon={Plus} onClick={() => setT((p) => ({ ...p, questions: [...p.questions, blankQ()] }))}>Add question</Btn></div>}</section>
     <div className="row">{old?.published ? <Btn onClick={() => save(true)}>Save changes</Btn> : <><Btn onClick={() => save(true)}>Publish to students</Btn><Btn kind="line" onClick={() => save(false)}>Save draft</Btn></>}<Btn kind="line" to={`${base}/tests`}>Cancel</Btn></div></div>
 }
@@ -205,6 +213,6 @@ export function TeachLive() {
 }
 function DoubtItem({ d, brief }) {
   const { person, course, act } = useStore(), base = useBase(), [t, setT] = useState(''), c = course(d.course)
-  return <article className="stack s"><p className="small mute">{person(d.uid)?.name}, {c.title}, {allLessons(c).find((l) => l.id === d.lesson)?.title}, {day(d.at)}</p><p className="strong">{d.text}</p>{d.answer ? <p>{d.answer}</p> : brief ? <div><Link to={`${base}/doubts`}>Answer</Link></div> : <form className="stack s" onSubmit={async (e) => { e.preventDefault(); const r = await act.answerDoubt(d.id, t.trim()); if (!r.error) act.toast('Answer sent') }}><Field label="Your answer"><textarea value={t} onChange={(e) => setT(e.target.value)} /></Field><div><Btn size="sm" type="submit" disabled={!t.trim()}>Send answer</Btn></div></form>}</article>
+  return <article className="stack s"><p className="small mute row tight"><Avatar name={person(d.uid)?.name} photo={person(d.uid)?.photo} /><span>{person(d.uid)?.name}, {c.title}, {allLessons(c).find((l) => l.id === d.lesson)?.title}, {day(d.at)}</span></p><p className="strong">{d.text}</p>{d.answer ? <p>{d.answer}</p> : brief ? <div><Link to={`${base}/doubts`}>Answer</Link></div> : <form className="stack s" onSubmit={async (e) => { e.preventDefault(); const r = await act.answerDoubt(d.id, t.trim()); if (!r.error) act.toast('Answer sent') }}><Field label="Your answer"><textarea value={t} onChange={(e) => setT(e.target.value)} /></Field><div><Btn size="sm" type="submit" disabled={!t.trim()}>Send answer</Btn></div></form>}</article>
 }
 export function TeachDoubts() { const { doubts, admin } = useOwn(), [k, setK] = useState('wait'), list = doubts.filter((d) => (k === 'wait') === !d.answer); return <div><Head level="h1" title="Doubts" text={admin ? 'Questions from students in every course. Teachers usually answer their own; you can answer any of them.' : undefined} /><div style={{ marginBottom: 24 }}><Chips value={k} onChange={setK} list={[{ id: 'wait', name: 'Waiting' }, { id: 'done', name: 'Answered' }]} /></div>{list.length ? <div className="stack">{list.map((d) => <div className="card" key={d.id}><DoubtItem d={d} /></div>)}</div> : <Empty title={k === 'wait' ? 'Nothing is waiting' : 'No answers yet'} text="Questions from your students appear here." />}</div> }

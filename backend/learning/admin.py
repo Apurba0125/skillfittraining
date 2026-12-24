@@ -10,8 +10,8 @@ from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 
 from . import messaging, payments, services
-from .models import (Attempt, ContactMessage, Course, Department, Doubt, Enrolment, Lesson, LiveClass, Module, Notification, Order,
-                     Question, Review, Upload, User, WeeklyTest, normalise_mobile)
+from .models import (Attempt, ChatAnswer, ContactMessage, Course, Department, Doubt, Enrolment, Lesson, LiveClass, Module, ModuleQuiz, Notification, Order,
+                     Question, QuizQuestion, Review, Upload, User, WeeklyTest, normalise_mobile)
 
 admin.site.unregister(Group)  # roles are set on each user instead
 
@@ -140,7 +140,7 @@ class UserAdmin(BaseUserAdmin):
         ('Role', {'fields': ['role', 'is_superuser', 'department', 'is_active'],
                   'description': 'Administrators manage everything from the website’s admin pages; only super administrators can also open this panel. '
                                  'Teachers upload courses and tests. Suspended (inactive) accounts cannot log in.'}),
-        ('Public profile (teachers)', {'fields': ['title', 'bio']}),
+        ('Public profile (teachers)', {'fields': ['photo', 'title', 'bio']}),
         ('Dates', {'fields': ['last_login', 'date_joined']}),
     ]
     add_fieldsets = [(None, {'classes': ['wide'], 'fields': ['name', 'email', 'mobile', 'role', 'department', 'password'],
@@ -271,10 +271,21 @@ class CourseAdmin(admin.ModelAdmin):
         self._set(request, qs, Course.Status.UNPUBLISHED, 'unpublished')
 
 
+class LessonForm(forms.ModelForm):
+    """A video a super administrator adds here is approved at once, unless they choose otherwise."""
+    def save(self, commit=True):
+        if {'video_file', 'video_url'} & set(self.changed_data):
+            self.instance.video_seconds = None
+            if 'video_status' not in self.changed_data:
+                self.instance.video_status = Lesson.VideoStatus.APPROVED
+        return super().save(commit)
+
+
 class LessonInline(admin.StackedInline):
     model = Lesson
+    form = LessonForm
     extra = 0
-    fields = [('order', 'title', 'minutes'), ('video_file', 'video_url'), 'notes', 'notes_file']
+    fields = [('order', 'title', 'minutes'), ('video_file', 'video_url'), ('video_status', 'video_note'), 'notes', 'notes_file']
 
 
 @admin.register(Module)
@@ -292,11 +303,12 @@ class ModuleAdmin(admin.ModelAdmin):
 
 @admin.register(Lesson)
 class LessonAdmin(admin.ModelAdmin):
-    list_display = ['title', 'module', 'course_link', 'minutes', 'has_video', 'has_notes']
-    list_filter = ['module__course__department', 'module__course']
+    form = LessonForm
+    list_display = ['title', 'module', 'course_link', 'minutes', 'has_video', 'video_status', 'has_notes']
+    list_filter = ['video_status', 'module__course__department', 'module__course']
     search_fields = ['title', 'notes', 'module__title', 'module__course__title']
     autocomplete_fields = ['module']
-    fields = ['module', ('order', 'title', 'minutes'), 'video_file', 'video_url', 'notes', 'notes_file']
+    fields = ['module', ('order', 'title', 'minutes'), 'video_file', 'video_url', ('video_status', 'video_note'), 'notes', 'notes_file']
     list_select_related = ['module__course']
 
     @admin.display(description='Course')
@@ -310,6 +322,20 @@ class LessonAdmin(admin.ModelAdmin):
     @admin.display(description='Notes', boolean=True)
     def has_notes(self, l):
         return bool(l.notes or l.notes_file)
+
+
+class QuizQuestionInline(admin.StackedInline):
+    model = QuizQuestion
+    extra = 0
+    fields = ['order', 'text', ('option_a', 'option_b'), ('option_c', 'option_d'), 'correct', 'explanation']
+
+
+@admin.register(ModuleQuiz)
+class ModuleQuizAdmin(admin.ModelAdmin):
+    list_display = ['module', 'marks_each', 'pass_marks']
+    search_fields = ['module__title', 'module__course__title']
+    autocomplete_fields = ['module']
+    inlines = [QuizQuestionInline]
 
 
 # ---------------------------------------------------------------- Weekly tests
@@ -423,12 +449,16 @@ class AttemptAdmin(admin.ModelAdmin):
 
 @admin.register(Enrolment)
 class EnrolmentAdmin(admin.ModelAdmin):
-    list_display = ['student', 'course', 'department', 'enrolled_at', 'paid_by', 'progress_pct', 'certificate_id']
+    list_display = ['student', 'course', 'department', 'enrolled_at', 'paid_by', 'progress_pct', 'certificate']
     list_filter = ['course__department', 'course', ('order', admin.EmptyFieldListFilter), ('certificate_id', admin.EmptyFieldListFilter)]
     search_fields = ['student__name', 'student__email', 'student__user_code', 'course__title', 'certificate_id', 'order__number']
     autocomplete_fields = ['student', 'course']
-    readonly_fields = ['progress_pct', 'completed_at', 'certificate_id', 'last_lesson', 'paid_by']
-    fields = ['student', 'course', 'enrolled_at', 'paid_by', 'progress_pct', 'last_lesson', 'completed_at', 'certificate_id']
+    readonly_fields = ['progress_pct', 'completed_at', 'certificate', 'last_lesson', 'paid_by']
+    fields = ['student', 'course', 'enrolled_at', 'paid_by', 'progress_pct', 'last_lesson', 'completed_at', 'certificate']
+
+    @admin.display(description='certificate ID')
+    def certificate(self, e):
+        return e.cert or '–'
 
     @admin.display(description='Order')
     def paid_by(self, e):
@@ -622,6 +652,13 @@ class OrderAdmin(admin.ModelAdmin):
             payments.fulfil(o)
             n += 1
         self.message_user(request, f'{n} order(s) opened.')
+
+
+@admin.register(ChatAnswer)
+class ChatAnswerAdmin(admin.ModelAdmin):
+    list_display = ['question', 'keywords', 'button', 'active']
+    list_filter = ['active', 'button']
+    search_fields = ['question', 'keywords', 'answer']
 
 
 @admin.register(Upload)

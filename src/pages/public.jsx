@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Award, BadgeCheck, ClipboardCheck, Clock, FileText, Globe, Lock, PlayCircle, Signal, Star } from 'lucide-react'
-import { marked } from 'marked'
 import { day, hours, liveStatus, rupees, useStore } from '../store'
 import { allLessons, LANGS, LEVELS, totalMin } from '../data/courses'
 import { call } from '../api'
 import { BRAND } from '../data/seed'
 import { isOpen } from '../data/tests'
-import { Accordion, Badge, Btn, Chips, Empty, Field, Head, Meter, Options, Stars, Tabs, Ticks } from '../components/ui'
+import { Accordion, Badge, Btn, Chips, Empty, Field, Head, Options, Stars, Ticks } from '../components/ui'
 import { Cover, Motif } from '../components/Cover'
 import { PageHead, Portrait, Ring } from '../components/decor'
 import { Plane } from '../components/Plane'
 import { CourseCard, emailOk, LiveCard, LiveList, SaveBtn, TestAction, TestFacts, useForm } from '../components/bits'
-import manual from '../manual.md?raw'
 
 export function Continue({ id }) {
   const { course, mine, pct } = useStore()
@@ -96,7 +94,7 @@ export function CoursePage() {
         <div className="stack" style={{ gap: 48 }}>
           <section><Head title="What you will learn" /><Ticks cols items={c.outcomes} /></section>
           <section><Head title="Course content" text={`${c.modules.length} modules, ${lessons.length} lessons, ${hours(totalMin(c))} in total`} />
-            {c.modules.map((m, i) => <Accordion key={m.id} title={m.title} open={i === 0}><div className="divide">{m.lessons.map((l) => <div key={l.id} className="lesson">{mine(id) ? <PlayCircle size={19} aria-hidden /> : <Lock size={17} aria-hidden />}<span className="grow">{mine(id) ? <Link to={`/learn/${id}?lesson=${l.id}`}>{l.title}</Link> : l.title}</span>{(l.hasNotes || l.notes || l.notesFile) && <Badge tone="blue">Notes</Badge>}<span className="mute small">{l.min} min</span></div>)}</div></Accordion>)}
+            {c.modules.map((m, i) => <Accordion key={m.id} title={m.title} open={i === 0}><div className="divide">{m.lessons.map((l) => <div key={l.id} className="lesson">{mine(id) ? <PlayCircle size={19} aria-hidden /> : <Lock size={17} aria-hidden />}<span className="grow">{mine(id) ? <Link to={`/learn/${id}?lesson=${l.id}`}>{l.title}</Link> : l.title}</span>{(l.hasNotes || l.notes || l.notesFile) && <Badge tone="blue">Notes</Badge>}<span className="mute small">{l.min} min</span></div>)}{m.quiz?.count > 0 && <div className="lesson"><ClipboardCheck size={18} aria-hidden /><span className="grow">Module quiz</span><span className="mute small">{m.quiz.count} {m.quiz.count === 1 ? 'question' : 'questions'}</span></div>}</div></Accordion>)}
           </section>
           {next.length > 0 && <section><Head title="Live classes" /><LiveList items={next} /></section>}
           {tests.length > 0 && <section><Head title="Weekly tests" text="Each test opens on its date and can be taken once." /><div className="card divide">{tests.map((x) => <div key={x.id} className="row between"><div><p className="small mute">Week {x.week}, {isOpen(x) ? 'open' : `opens ${day(x.opens)}`}</p><h4>{x.title}</h4><p className="small mute"><TestFacts t={x} /></p></div><TestAction t={x} /></div>)}</div></section>}
@@ -180,38 +178,14 @@ export function VerifyPage() {
   const [sp, setSp] = useSearchParams(), [id, setId] = useState(sp.get('id') ?? ''), [res, setRes] = useState(null)
   const asked = (sp.get('id') ?? '').trim().toUpperCase()
   useEffect(() => { let on = true; setRes(null); if (asked) call(`certificates/${encodeURIComponent(asked)}`, null, 'GET').then((r) => on && setRes(r)); return () => { on = false } }, [asked])
-  const hit = res && !res.error ? { who: { name: res.name }, c: { title: res.course }, at: res.date } : null
-  return <div className="wrap page"><div className="stack l" style={{ maxWidth: 620, marginInline: 'auto' }}><div className="stack s"><h1>Verify a certificate</h1><p className="lead">Enter the ID printed at the bottom of the certificate.</p></div>
-    <form className="row" style={{ alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); setSp({ id: id.trim() }) }}><div className="grow"><Field label="Certificate ID"><input placeholder="SC-7F3A91" value={id} onChange={(e) => setId(e.target.value)} /></Field></div><Btn type="submit">Verify</Btn></form>
-    <div role="status">{asked && res && (hit ? <div className="card stack s" style={{ background: 'var(--ok-wash)', border: 0 }}><h3 className="row"><BadgeCheck color="var(--ok)" aria-hidden />This certificate is valid</h3><p>{hit.who.name} completed <span className="strong">{hit.c.title}</span> on {day(hit.at)}.</p></div> : <div className="card" style={{ background: 'var(--red-wash)', border: 0 }}><h3>No certificate has this ID</h3><p>Check each letter and number, then try again.</p></div>)}</div></div></div>
-}
-
-marked.use({ renderer: { heading({ tokens, depth, text }) { return `<h${depth} id="${slug(text)}">${this.parser.parseInline(tokens)}</h${depth}>` } } })
-const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-const manualHtml = marked.parse(manual.replaceAll('{{brand}}', BRAND.name).replaceAll('{{email}}', BRAND.email).replaceAll('](/', `](${import.meta.env.BASE_URL}`)).replaceAll('<table>', '<div class="tw"><table>').replaceAll('</table>', '</table></div>')
-const manualToc = [...manual.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim())
-export function HelpPage() {
-  useEffect(() => { const id = decodeURIComponent(location.hash.slice(1)); if (id) document.getElementById(id)?.scrollIntoView() }, [])
-  return <div className="wrap page manual"><nav aria-label="Manual contents">{manualToc.map((t) => <a key={t} href={`#${slug(t)}`}>{t}</a>)}</nav><article className="prose" dangerouslySetInnerHTML={{ __html: manualHtml }} /></div>
+  const list = res?.certificates ?? []
+  return <div className="wrap page"><div className="stack l" style={{ maxWidth: 620, marginInline: 'auto' }}><div className="stack s"><h1>Verify a certificate</h1><p className="lead">Enter the ID printed at the bottom of the certificate. It is the student’s user ID.</p></div>
+    <form className="row" style={{ alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); setSp({ id: id.trim() }) }}><div className="grow"><Field label="Certificate ID"><input placeholder="SFS123456" value={id} onChange={(e) => setId(e.target.value)} /></Field></div><Btn type="submit">Verify</Btn></form>
+    <div role="status">{asked && res && (list.length ? <div className="card stack s" style={{ background: 'var(--ok-wash)', border: 0 }}><h3 className="row"><BadgeCheck color="var(--ok)" aria-hidden />{list.length === 1 ? 'This certificate is valid' : `${list.length} valid certificates`}</h3>{list.map((c) => <p key={c.courseId}>{res.name} completed <span className="strong">{c.course}</span> on {day(c.date)}.</p>)}{list.length > 1 && <p className="small">The course and date on the certificate must match one of these.</p>}</div> : <div className="card" style={{ background: 'var(--red-wash)', border: 0 }}><h3>No certificate has this ID</h3><p>Check each letter and number, then try again.</p></div>)}</div></div></div>
 }
 
 export function TermsPage() {
   return <div className="wrap page"><article className="prose"><h1>Terms and privacy</h1><h2>Your account</h2><p>You register with your email address and mobile number, each confirmed with a one-time code. Your account is created when your first payment goes through, and your user ID and a starting password are emailed to you. You must choose your own password the first time you log in. Keep it private.</p><h2>Payments</h2><p>Courses are paid for on the HDFC Bank payment page. We never see or store your card or bank details; we keep the order number, amount, status and the bank’s transaction reference. A course you buy stays in your account. If a payment fails, no course opens and any amount taken is returned by the bank.</p><h2>What we store</h2><p>Your name, email, mobile number, progress, notes, test answers, doubts and payments are stored on the SkillFit server so you can learn on any device. Passwords are stored only as secure hashes. Administrators can see this data to run the platform.</p><h2>Before going live</h2><p>Replace this page with your organisation’s own terms of use, refund policy and privacy notice, reviewed by someone qualified to do so.</p></article></div>
-}
-
-const Part = ({ name, children }) => <section className="stack" style={{ paddingBlock: 28, borderTop: '1px solid var(--line)' }}><h3>{name}</h3>{children}</section>
-export function UiKitPage() {
-  const [tab, setTab] = useState('a'), [chip, setChip] = useState('x'), { published, act } = useStore()
-  return <div className="wrap page"><Head level="h1" title="UI components" text="The building blocks used on every page. They live in src/components." />
-    <Part name="Colours"><div className="row" style={{ gap: 20 }}>{['ink', 'blue', 'blue-deep', 'blue-wash', 'red', 'gold', 'ok', 'line'].map((c) => <div key={c}><div style={{ width: 92, height: 62, borderRadius: 12, background: `var(--${c})` }} /><span className="small">{c}</span></div>)}</div></Part>
-    <Part name="Buttons"><div className="row"><Btn>Primary</Btn><Btn kind="soft">Soft</Btn><Btn kind="line">Outline</Btn><Btn kind="red">Destructive</Btn><Btn size="sm">Small</Btn><Btn disabled>Disabled</Btn></div></Part>
-    <Part name="Badges and progress"><div className="row"><Badge>Draft</Badge><Badge tone="blue">Preview</Badge><Badge tone="ok">Published</Badge><Badge tone="gold">In review</Badge><Badge tone="red"><span className="dot" />Live now</Badge></div><div className="stack" style={{ maxWidth: 380 }}><Meter value={45} /><Meter value={100} /></div></Part>
-    <Part name="Form fields"><div className="pair"><Field label="Name" hint="As it should appear on certificates"><input defaultValue="Riya Sen" /></Field><Field label="Email" error="Enter an email such as name@example.com."><input defaultValue="riya@" /></Field><Field label="Level"><select><Options list={LEVELS} /></select></Field></div></Part>
-    <Part name="Tabs and chips"><Tabs label="Example" value={tab} onChange={setTab} tabs={[{ id: 'a', name: 'Notes' }, { id: 'b', name: 'Doubts' }]} /><Chips value={chip} onChange={setChip} list={[{ id: 'x', name: 'All' }, { id: 'y', name: 'School' }, { id: 'z', name: 'University' }]} /></Part>
-    <Part name="Accordion"><div><Accordion title="Newton's laws">Three lessons, 72 minutes.</Accordion></div></Part>
-    <Part name="Toast"><div><Btn kind="line" onClick={() => act.toast('Saved for later')}>Show a toast</Btn></div></Part>
-    <Part name="Course card and cover"><div className="grid">{published.slice(0, 4).map((c) => <CourseCard key={c.id} course={c} />)}</div></Part>
-    <Part name="Empty state"><Empty title="Nothing saved yet" text="Use the heart on any course to keep it here."><Btn size="sm" to="/courses">Browse courses</Btn></Empty></Part></div>
 }
 
 export const NotFound = ({ what = 'page' }) => <div className="wrap page"><Empty level="h1" title={`We could not find this ${what}`} text="The link may be old, or the address may have a typing mistake."><div className="row"><Btn to="/">Go to home</Btn><Btn kind="line" to="/courses" icon={ArrowRight}>Browse courses</Btn></div></Empty></div>

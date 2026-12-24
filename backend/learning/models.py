@@ -46,7 +46,7 @@ def normalise_mobile(v):
 
 VIDEO_TYPES = ['mp4', 'webm', 'mov', 'm4v', 'ogv']
 NOTES_TYPES = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'txt', 'md', 'png', 'jpg', 'jpeg', 'webp', 'gif']
-IMAGE_TYPES = ['png', 'jpg', 'jpeg', 'webp']  # cover pictures; no SVG, which can carry scripts
+IMAGE_TYPES = ['png', 'jpg', 'jpeg', 'webp']  # cover pictures and profile photos; no SVG, which can carry scripts
 
 
 def is_image(f):
@@ -122,6 +122,8 @@ class User(AbstractUser):
                                    help_text='For teachers: the department they teach in.')
     title = models.CharField('teaches', max_length=120, blank=True, help_text='For teachers, shown on their public page.')
     bio = models.TextField(blank=True)
+    photo = models.FileField(upload_to='teachers/%Y/%m/', blank=True, validators=[FileExtensionValidator(IMAGE_TYPES), max_size(settings.MAX_COVER_MB)],
+                             help_text=f'PNG, JPG or WebP, up to {settings.MAX_COVER_MB} MB; square fits best. Everyone sees a teacher’s photo; only teachers and administrators see a student’s.')
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['name']
@@ -140,12 +142,18 @@ class User(AbstractUser):
         self.mobile = normalise_mobile(self.mobile) or None
         self.is_superuser = self.role == self.Role.ADMIN and self.is_superuser
         self.is_staff = self.is_superuser
-        if not self.user_code:
-            while True:
-                code = 'SF' + ''.join(secrets.choice('0123456789') for _ in range(6))
-                if not User.objects.filter(user_code=code).exists():
-                    break
+        # The user ID: SFS123456 for a student, SFT123456 for a teacher, SF123456 for an administrator.
+        # The number belongs to one person only, whatever the letters, and stays theirs if their role changes.
+        number = self.user_code[-6:]
+        while not number:
+            number = ''.join(secrets.choice('0123456789') for _ in range(6))
+            if User.objects.filter(user_code__endswith=number).exists():
+                number = ''
+        code = {self.Role.STUDENT: 'SFS', self.Role.TEACHER: 'SFT'}.get(self.role, 'SF') + number
+        if code != self.user_code:
             self.user_code = code
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = {*kwargs['update_fields'], 'user_code'}
         super().save(*args, **kwargs)
 
     @property
@@ -231,8 +239,18 @@ class Module(models.Model):
     def __str__(self):
         return f'{self.course}: {self.title}'
 
+    @property
+    def has_quiz(self):
+        quiz = getattr(self, 'quiz', None)
+        return bool(quiz and len(quiz.questions.all()))
+
 
 class Lesson(models.Model):
+    class VideoStatus(models.TextChoices):
+        PENDING = 'pending', 'Waiting for approval'
+        APPROVED = 'approved', 'Approved'
+        REJECTED = 'rejected', 'Returned'
+
     module = models.ForeignKey(Module, on_delete=models.CASCADE, related_name='lessons')
     title = models.CharField(max_length=160)
     order = models.PositiveSmallIntegerField(default=0)
@@ -241,6 +259,10 @@ class Lesson(models.Model):
                                   validators=[FileExtensionValidator(VIDEO_TYPES), max_size(settings.MAX_VIDEO_MB)],
                                   help_text=f'MP4 or WebM, up to {settings.MAX_VIDEO_MB} MB. Used instead of the link when both are given.')
     video_url = models.URLField('video link', blank=True, help_text='YouTube, Vimeo or a direct link to a video file.')
+    video_status = models.CharField('video approval', max_length=10, choices=VideoStatus.choices, default=VideoStatus.PENDING,
+                                    help_text='Students see the video only when it is approved.')
+    video_note = models.CharField(max_length=500, blank=True, help_text='Shown to the teacher, for example why the video was returned.')
+    video_seconds = models.PositiveIntegerField('video length (seconds)', null=True, blank=True, help_text='Measured when the video is uploaded or approved.')
     notes = models.TextField('lesson notes', blank=True, help_text='Shown to students under the video.')
     notes_file = models.FileField('notes file', upload_to='lessons/notes/%Y/%m/', blank=True,
                                   validators=[FileExtensionValidator(NOTES_TYPES), max_size(settings.MAX_NOTES_MB)],
@@ -256,10 +278,19 @@ class Lesson(models.Model):
     def course(self):
         return self.module.course
 
+    @property
+    def has_video(self):
+        return bool(self.video_file or self.video_url)
+
+    @property
+    def waiting(self):
+        """It has a video that students may not see yet."""
+        return self.has_video and self.video_status != self.VideoStatus.APPROVED
+
 
 class Upload(models.Model):
     """A file a teacher uploaded from the website before saving the course it belongs to."""
-    KINDS = [('video', 'Video'), ('notes', 'Notes'), ('cover', 'Cover picture')]
+    KINDS = [('video', 'Video'), ('notes', 'Notes'), ('cover', 'Cover picture'), ('photo', 'Profile photo')]
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='uploads')
     kind = models.CharField(max_length=10, choices=KINDS)
     file = models.FileField(upload_to='uploads/%Y/%m/')
@@ -310,9 +341,9 @@ class WeeklyTest(models.Model):
         return {'right': right, 'wrong': wrong, 'skipped': len(qs) - right - wrong, 'score': score, 'max': top, 'pct': pct}
 
 
-class Question(models.Model):
+class QuestionBase(models.Model):
+    """A question with four options, used by weekly tests and module quizzes."""
     LETTERS = [('A', 'A'), ('B', 'B'), ('C', 'C'), ('D', 'D')]
-    test = models.ForeignKey(WeeklyTest, on_delete=models.CASCADE, related_name='questions')
     order = models.PositiveSmallIntegerField(default=0)
     text = models.TextField('question')
     option_a = models.CharField(max_length=300)
@@ -323,6 +354,7 @@ class Question(models.Model):
     explanation = models.TextField(blank=True, help_text='Shown to students with their result.')
 
     class Meta:
+        abstract = True
         ordering = ['order', 'id']
 
     def __str__(self):
@@ -342,6 +374,35 @@ class Question(models.Model):
             raise ValidationError('The four options must be different.')
 
 
+class Question(QuestionBase):
+    test = models.ForeignKey(WeeklyTest, on_delete=models.CASCADE, related_name='questions')
+
+
+# ---------------------------------------------------------------- Module quizzes
+
+class ModuleQuiz(models.Model):
+    """The quiz at the end of a module. A student must reach the pass marks before the next module opens."""
+    module = models.OneToOneField(Module, on_delete=models.CASCADE, related_name='quiz')
+    marks_each = models.DecimalField('marks for a right answer', max_digits=5, decimal_places=2, default=Decimal('1'), validators=[MinValueValidator(Decimal('0.25'))])
+    pass_marks = models.DecimalField('marks needed to pass', max_digits=6, decimal_places=2, default=Decimal('1'), validators=[MinValueValidator(Decimal('0.25'))])
+
+    class Meta:
+        verbose_name = 'module quiz'
+        verbose_name_plural = 'module quizzes'
+
+    def __str__(self):
+        return f'Quiz: {self.module}'
+
+    def score(self, answers):
+        qs = list(self.questions.all())
+        right = sum(1 for i, q in enumerate(qs) if i < len(answers) and answers[i] == q.correct_index)
+        return {'right': right, 'count': len(qs), 'score': right * self.marks_each, 'top': len(qs) * self.marks_each}
+
+
+class QuizQuestion(QuestionBase):
+    quiz = models.ForeignKey(ModuleQuiz, on_delete=models.CASCADE, related_name='questions')
+
+
 # ---------------------------------------------------------------- Learning
 
 class Enrolment(models.Model):
@@ -351,6 +412,8 @@ class Enrolment(models.Model):
     completed_lessons = models.ManyToManyField(Lesson, blank=True, related_name='+')
     last_lesson = models.ForeignKey(Lesson, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     completed_at = models.DateTimeField(null=True, blank=True)
+    # Set when the certificate is issued. The ID printed on it is the student's user ID (see `cert`); this one was printed
+    # on older certificates, and can still be checked.
     certificate_id = models.CharField(max_length=12, unique=True, null=True, blank=True)
     order = models.ForeignKey('Order', null=True, blank=True, on_delete=models.SET_NULL, related_name='enrolments',
                               help_text='The payment that opened this course. Empty when an administrator enrolled the student or the course is free.')
@@ -366,15 +429,49 @@ class Enrolment(models.Model):
         if self.student_id and self.student.role != User.Role.STUDENT:
             raise ValidationError({'student': 'Choose a student account.'})
 
+    def steps(self, modules=None):
+        """What is open to this student, module by module: {module pk: {open, ready, passed, complete}}.
+
+        A module opens when every module before it is complete: its lessons done and its quiz passed. The quiz is ready once
+        the lessons are done. Lessons whose video still waits for approval are not needed. A module the student already
+        started stays open when the teacher later adds something to an earlier one.
+        """
+        modules = self.course.modules.prefetch_related('lessons', 'quiz__questions') if modules is None else modules
+        done = {x.pk for x in self.completed_lessons.all()}
+        tries = {}
+        for a in self.quiz_attempts.all():
+            tries[a.module_id] = tries.get(a.module_id, False) or a.passed
+        out, earlier = {}, True
+        for m in modules:
+            lessons = list(m.lessons.all())
+            need = [l for l in lessons if not l.waiting]
+            lessons_done = all(l.pk in done for l in need) and bool(need or not lessons)
+            passed = tries.get(m.pk, False)
+            opened = earlier or m.pk in tries or any(l.pk in done for l in lessons)
+            complete = passed or (lessons_done and not m.has_quiz)
+            out[m.pk] = {'open': opened, 'ready': m.has_quiz and (passed or (opened and lessons_done)), 'passed': passed, 'complete': complete}
+            earlier = earlier and complete
+        return out
+
     def progress(self):
-        total = self.course.lessons().count()
-        return round(self.completed_lessons.count() / total * 100) if total else 0
+        """Lessons done and quizzes passed, as a percentage."""
+        modules = list(self.course.modules.prefetch_related('lessons', 'quiz__questions'))
+        total = sum(len(m.lessons.all()) + m.has_quiz for m in modules)
+        passed = sum(1 for m in modules if m.has_quiz and self.quiz_attempts.filter(module=m, passed=True).exists())
+        return min(100, round((self.completed_lessons.count() + passed) / total * 100)) if total else 0
+
+    @property
+    def cert(self):
+        """The ID on the certificate: the student's user ID. Empty until the certificate is issued."""
+        return self.student.user_code if self.certificate_id else ''
 
     def check_complete(self):
-        """Issue the certificate once every lesson is done. Returns True when it was just issued."""
+        """Issue the certificate once every lesson is done and every module quiz is passed. Returns True when it was just issued."""
         if self.certificate_id or not self.course.lessons().exists():
             return False
         if self.course.lessons().exclude(pk__in=self.completed_lessons.values('pk')).exists():
+            return False
+        if not all(s['complete'] for s in self.steps().values()):
             return False
         while True:
             cid = 'SC-' + secrets.token_hex(3).upper()
@@ -393,6 +490,37 @@ class StudentNote(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['enrolment', 'lesson'], name='one_note_per_lesson')]
+
+
+class WatchRecord(models.Model):
+    """Which parts of a lesson's video a student has played. Skipped parts do not count."""
+    enrolment = models.ForeignKey(Enrolment, on_delete=models.CASCADE, related_name='watched')
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='+')
+    ranges = models.JSONField(default=list, help_text='The parts played, as [from, to] in seconds.')
+    seconds = models.FloatField(default=0)
+    percent = models.PositiveSmallIntegerField(default=0)
+    position = models.FloatField(default=0)
+    updated_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['enrolment', 'lesson'], name='one_watch_per_lesson')]
+
+
+class QuizAttempt(models.Model):
+    """One try at a module quiz. Students can try again until they pass."""
+    enrolment = models.ForeignKey(Enrolment, on_delete=models.CASCADE, related_name='quiz_attempts')
+    module = models.ForeignKey(Module, on_delete=models.CASCADE, related_name='quiz_attempts')
+    answers = models.JSONField(default=list, blank=True)
+    score = models.DecimalField(max_digits=7, decimal_places=2)
+    top = models.DecimalField('out of', max_digits=7, decimal_places=2)
+    passed = models.BooleanField(default=False)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-at']
+
+    def __str__(self):
+        return f'{self.enrolment.student.name}: {self.module}'
 
 
 class Attempt(models.Model):
@@ -507,6 +635,23 @@ class ContactMessage(models.Model):
 
     def __str__(self):
         return f'{self.topic} from {self.name}'
+
+
+class ChatAnswer(models.Model):
+    """A question and answer an administrator wrote for the help chat (Disha)."""
+    question = models.CharField(max_length=200, unique=True)
+    keywords = models.CharField('other words', max_length=300, blank=True, help_text='Separated by commas. A question with any of these words gets this answer.')
+    answer = models.TextField(max_length=2000)
+    button = models.BooleanField('show as a button', default=False, help_text='Offer the question as a button in the chat.')
+    active = models.BooleanField('in use', default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['question']
+        verbose_name = 'chat answer'
+
+    def __str__(self):
+        return self.question
 
 
 # ---------------------------------------------------------------- Registration and payments

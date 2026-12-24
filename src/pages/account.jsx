@@ -6,6 +6,8 @@ import { Avatar, Btn, Empty, Field, Head } from '../components/ui'
 import { Desk } from '../components/Cover'
 import { emailOk, useForm } from '../components/bits'
 import { Plane } from '../components/Plane'
+import { Portrait } from '../components/decor'
+import { ProfilePhoto } from '../components/Picture'
 
 const Side = () => { const { published } = useStore(); return <div className="pic"><Plane /><Desk courses={[published[1], published[5], published[3]].filter(Boolean)} /></div> }
 const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null)
@@ -22,7 +24,7 @@ export function LoginPage() {
     if (r.error) setErr({ [r.field === 'password' ? 'password' : 'login']: r.error })
   }
   return <div className="auth"><div><div className="box stack l"><div className="stack s"><h1>Log in</h1><p>New here? <Link to={`/register${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Register</Link></p></div>
-    <form className="stack" onSubmit={send} noValidate><Field label="Email, mobile number or user ID" error={err.login} hint="Your user ID (such as SF123456) is in the email we sent after your first payment."><input autoComplete="username" {...f('login')} /></Field><Field label="Password" error={err.password}><input type="password" autoComplete="current-password" {...f('password')} /></Field><Btn wide type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</Btn><Link to="/forgot">Forgot your password?</Link></form>
+    <form className="stack" onSubmit={send} noValidate><Field label="Email, mobile number or user ID" error={err.login} hint="Your user ID (such as SFS123456) is in the email we sent after your first payment."><input autoComplete="username" {...f('login')} /></Field><Field label="Password" error={err.password}><input type="password" autoComplete="current-password" {...f('password')} /></Field><Btn wide type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</Btn><Link to="/forgot">Forgot your password?</Link></form>
     {s.demo && <div className="card stack s" style={{ background: 'var(--quiet)' }}><h4>Try the demo</h4><p className="small">Open a sample account with one click. These buttons appear only while the server runs in demo mode.</p><div className="row">{['student', 'teacher', 'admin'].map((r) => <Btn key={r} size="sm" kind="line" onClick={() => act.demoLogin(r)}>{r[0].toUpperCase() + r.slice(1)}</Btn>)}</div></div>}</div></div><Side /></div>
 }
 
@@ -100,13 +102,13 @@ export function ForgotPage() {
 }
 
 export function ProfilePage() {
-  const { user, act } = useStore(), [v, f] = useForm({ name: user.name, title: user.title ?? '', bio: user.bio ?? '' }), [err, setErr] = useState({})
+  const { user, act } = useStore(), [v, f] = useForm({ name: user.name, title: user.title ?? '', bio: user.bio ?? '' }), [err, setErr] = useState({}), [photo, setPhoto] = useState(user.photo ?? null)
   const [pw, pf, setPw] = useForm({ current: '', password: '' }), [pwErr, setPwErr] = useState({})
   const save = async (e) => {
     e.preventDefault(); if (v.name.trim().length < 2) return setErr({ name: 'Enter your full name.' })
-    const r = await act.saveProfile({ ...v, name: v.name.trim() })
+    const r = await act.saveProfile({ ...v, name: v.name.trim(), photo })
     if (r.error) return setErr({ [r.field ?? 'name']: r.error })
-    setErr({}); act.toast('Profile saved')
+    setPhoto(r.state?.users.find((x) => x.id === user.id)?.photo ?? null); setErr({}); act.toast('Profile saved')
   }
   const change = async (e) => {
     e.preventDefault(); if (pw.password.length < 8) return setPwErr({ password: 'Use at least 8 characters.' })
@@ -114,9 +116,9 @@ export function ProfilePage() {
     if (r.error) return setPwErr({ [r.field === 'current' ? 'current' : 'password']: r.error })
     setPwErr({}); setPw({ current: '', password: '' }); act.toast('Password changed')
   }
-  return <div className="wrap page"><div className="stack l" style={{ maxWidth: 720 }}><div className="row" style={{ gap: 20 }}><Avatar name={user.name} big /><div><h1>{user.name}</h1><p className="mute">{user.email}</p></div></div>
+  return <div className="wrap page"><div className="stack l" style={{ maxWidth: 720 }}><div className="row" style={{ gap: 20 }}>{user.role === 'teacher' ? <Portrait id={user.id} size={84} /> : <Avatar name={user.name} photo={user.photo} big />}<div><h1>{user.name}</h1><p className="mute">{user.email}</p></div></div>
     <div className="card stack s"><h2 className="h4">Your login details</h2><dl className="facts-list"><dt>User ID</dt><dd>{user.code}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Mobile</dt><dd>{user.mobile ? `+91 ${user.mobile}` : '–'}</dd></dl><p className="small mute">You can log in with any of these. They were verified, so to change your email or mobile number, <Link to="/contact?topic=Account">ask an administrator</Link>.</p></div>
-    <form className="card stack" onSubmit={save} noValidate><Field label="Full name" error={err.name} hint={user.role === 'student' ? 'Printed on your certificates' : undefined}><input autoComplete="name" {...f('name')} /></Field>{user.role === 'teacher' && <><Field label="Subjects you teach"><input {...f('title')} /></Field><Field label="About you" hint="Shown on your public teacher page"><textarea {...f('bio')} /></Field></>}<div><Btn type="submit">Save profile</Btn></div></form>
+    <form className="card stack" onSubmit={save} noValidate><Field label="Full name" error={err.name} hint={user.role === 'student' ? 'Printed on your certificates' : undefined}><input autoComplete="name" {...f('name')} /></Field><ProfilePhoto image={photo} set={setPhoto} teacher={user.role === 'teacher'} />{user.role === 'teacher' && <><Field label="Subjects you teach"><input {...f('title')} /></Field><Field label="About you" hint="Shown on your public teacher page"><textarea {...f('bio')} /></Field></>}<div><Btn type="submit">Save profile</Btn></div></form>
     <form className="card stack" onSubmit={change} noValidate><h2 className="h4">Change your password</h2><div className="pair"><Field label="Current password" error={pwErr.current}><input type="password" autoComplete="current-password" {...pf('current')} /></Field><Field label="New password" error={pwErr.password} hint="At least 8 characters."><input type="password" autoComplete="new-password" {...pf('password')} /></Field></div><div><Btn type="submit" kind="line">Change password</Btn></div></form></div></div>
 }
 

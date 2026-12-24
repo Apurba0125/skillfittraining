@@ -50,7 +50,7 @@ try {
     await page.close()
   }
   const page = await browser.newPage()
-  await page.goto(`${base}/help`, { waitUntil: 'networkidle' })
+  await page.goto(`${base}/help?for=all`, { waitUntil: 'networkidle' })
   await page.pdf({ path: 'docs/User manual.pdf', format: 'A4', printBackground: true, margin: { top: '16mm', bottom: '18mm', left: '16mm', right: '16mm' }, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: '<div style="font:9px sans-serif;width:100%;text-align:center;color:#666"><span class="pageNumber"></span> of <span class="totalPages"></span></div>' })
   console.log('Saved public/manual/*.png and docs/User manual.pdf')
 } finally {

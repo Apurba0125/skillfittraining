@@ -14,8 +14,8 @@ from django.utils.text import slugify
 
 from .. import messaging, payments, services
 from ..auth import find_user
-from ..models import MOTIF_CHOICES, Attempt, ContactMessage, Course, Department, Enrolment, Order, Review, User, WeeklyTest, normalise_mobile
-from .views import api, fail, get, handled, me, ok
+from ..models import MOTIF_CHOICES, Attempt, ChatAnswer, ContactMessage, Course, Department, Enrolment, Lesson, Order, Review, User, WeeklyTest, normalise_mobile
+from .views import api, attach, fail, get, handled, me, number, ok
 
 COLOR = re.compile(r'#[0-9a-fA-F]{6}')
 
@@ -92,9 +92,33 @@ def course_status(request, slug):
     if status not in Course.Status.values:
         fail('Choose a status.')
     old = c.status
+    if status == Course.Status.PUBLISHED and old in (Course.Status.DRAFT, Course.Status.REVIEW):
+        missing = [m.title for m in c.modules.all() if not m.has_quiz]
+        if missing:
+            fail(f'Add a quiz to every module before publishing. Missing in: {", ".join(missing[:3])}{" and others" if len(missing) > 3 else ""}.')
     c.status, c.admin_note = status, (request.data.get('note') or '').strip()[:2000]
     c.save(update_fields=['status', 'admin_note', 'updated_at'])
     services.course_status_changed(c, old, c.admin_note)
+    return ok(request)
+
+
+@api(['POST'])
+@handled
+def video_check(request, pk):
+    """Approve a lesson's video, so students can see it, or return it to the teacher with a note."""
+    boss(request)
+    les = get(Lesson, pk=pk, what='The lesson')
+    if not les.has_video:
+        fail('This lesson has no video.')
+    approve, note = bool(request.data.get('approve')), text(request.data, 'note', 200)
+    if not approve and not note:
+        fail('Tell the teacher what to change.', field='note')
+    les.video_status = Lesson.VideoStatus.APPROVED if approve else Lesson.VideoStatus.REJECTED
+    les.video_note = '' if approve else note
+    if not les.video_seconds:
+        les.video_seconds = min(int(number(request.data.get('seconds')) + 0.5), 86400) or None
+    les.save(update_fields=['video_status', 'video_note', 'video_seconds'])
+    services.video_checked(les)
     return ok(request)
 
 
@@ -263,6 +287,8 @@ def fill_user(request, u, d):
     dept = Department.objects.filter(slug=d.get('department')).first() if d.get('department') else None
     u.name, u.email, u.mobile, u.role, u.department = name, email, mobile or None, role, dept
     u.title, u.bio = text(d, 'title', 120), str(d.get('bio') or '')[:5000]
+    if 'photo' in d:
+        attach(request, u, 'photo', d['photo'], 'photo')
     if 'super' in d and request.user.is_superuser and u.pk != request.user.pk:
         u.is_superuser = bool(d.get('super')) and role == User.Role.ADMIN
 
@@ -337,4 +363,45 @@ def message_done(request, pk):
     m = get(ContactMessage, pk=pk, what='The message')
     m.done = bool(request.data.get('done', True))
     m.save(update_fields=['done'])
+    return ok(request)
+
+
+# ---------------------------------------------------------------- Questions and answers for the help chat
+
+def fill_chat(x, d):
+    question, answer = text(d, 'question', 200), str(d.get('answer') or '').strip()
+    if len(question) < 3:
+        fail('Enter the question.', field='question')
+    if ChatAnswer.objects.filter(question__iexact=question).exclude(pk=x.pk).exists():
+        fail('This question already has an answer. Edit that one instead.', field='question')
+    if not answer:
+        fail('Enter the answer.', field='answer')
+    if len(answer) > 2000:
+        fail('Keep the answer under 2,000 characters.', field='answer')
+    x.question, x.answer, x.keywords = question, answer, text(d, 'keywords', 300)
+    x.button, x.active = bool(d.get('button')), bool(d.get('active', True))
+    x.save()
+
+
+@api(['POST'])
+@handled
+def chat_add(request):
+    boss(request)
+    fill_chat(ChatAnswer(), request.data)
+    return ok(request)
+
+
+@api(['POST'])
+@handled
+def chat_save(request, pk):
+    boss(request)
+    fill_chat(get(ChatAnswer, pk=pk, what='The question'), request.data)
+    return ok(request)
+
+
+@api(['POST'])
+@handled
+def chat_delete(request, pk):
+    boss(request)
+    get(ChatAnswer, pk=pk, what='The question').delete()
     return ok(request)
