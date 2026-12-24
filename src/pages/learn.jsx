@@ -6,9 +6,9 @@ import { allLessons } from '../data/courses'
 import { isOpen, scoreTest } from '../data/tests'
 import { fileSize, useFileUrl } from '../files'
 import { BRAND } from '../data/seed'
-import { Mark } from '../components/BrandMark'
 import { Badge, Btn, Empty, Field, Head, IconBtn, Meter, Modal, Stat, Tabs } from '../components/ui'
 import { Portrait } from '../components/decor'
+import { A4, download, drawCertificate, toDocx, toPdf, toPng } from '../certificate'
 import { ModuleQuiz } from '../components/ModuleQuiz'
 import { mmss, WatchedPlayer } from '../components/Player'
 import { EnrolBox, NotFound } from './public'
@@ -139,9 +139,30 @@ export function ResultPage() {
     <section><Head title="Answers explained" /><div className="stack">{t.questions.map((q, i) => <article key={i} className="card stack"><div className="row between" style={{ alignItems: 'start' }}><h3 className="grow">{i + 1}. {q.q}</h3>{a.answers[i] == null ? <Badge>Skipped</Badge> : a.answers[i] === q.a ? <Badge tone="ok">Correct</Badge> : <Badge tone="red">Wrong</Badge>}</div><Question q={q} picked={a.answers[i]} show />{q.why && <p><span className="strong">Why: </span>{q.why}</p>}</article>)}</div></section></div>
 }
 
+const FILES = [['pdf', 'PDF', toPdf], ['png', 'PNG', toPng], ['docx', 'Word', toDocx]]
+
 export function CertificatePage() {
-  const { id } = useParams(), { course, mine, user, person } = useStore(), c = course(id), e = mine(id)
-  if (!c || !e?.cert) return <div className="wrap page"><Empty level="h1" title="No certificate yet" text="Complete every lesson and pass every module quiz to earn it.">{c && <Btn to={`/learn/${id}`}>Continue course</Btn>}</Empty></div>
-  return <div className="wrap page stack l center" style={{ textAlign: 'left' }}><div className="row between no-print" style={{ width: '100%', maxWidth: 940 }}><h1>Your certificate</h1><div className="row"><Btn icon={Printer} onClick={() => window.print()}>Print or save as PDF</Btn><Btn kind="line" to={`/verify?id=${e.cert}`}>Verify</Btn></div></div>
-    <style>{'@media print{@page{size:A4 landscape;margin:8mm}}'}</style><div className="cert"><div><div><h2>Certificate of completion</h2><p className="cert-brand"><Mark />{BRAND.name} Academy</p></div><div><p>This certifies that</p><p className="who">{user.name}</p><p style={{ marginTop: '2cqw' }}>has completed every lesson of</p><p className="what">{c.title}</p></div><footer><span><b>{person(c.teacher)?.name}</b>Teacher</span><span><b>{day(e.completedAt)}</b>Date completed</span><span><b>{e.cert}</b>Certificate ID</span></footer></div></div></div>
+  const { id } = useParams(), { course, mine, user, person, act } = useStore(), c = course(id), e = mine(id), ready = !!(c && e?.cert)
+  const [art, setArt] = useState(null), [busy, setBusy] = useState(''), [bad, setBad] = useState(false)
+  const teacher = person(c?.teacher)?.name ?? '', title = `Certificate of completion: ${user?.name}, ${c?.title}`
+  useEffect(() => {
+    if (!ready) return
+    let on = true, url
+    const date = new Date(e.completedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+    drawCertificate({ brand: BRAND.name, student: user.name, course: c.title, teacher, date, id: e.cert, verify: `${location.host}${import.meta.env.BASE_URL}verify` })
+      .then(async (canvas) => { const png = await toPng(canvas); if (on) { url = URL.createObjectURL(png); setArt({ canvas, url }) } }).catch(() => on && setBad(true))
+    return () => { on = false; if (url) URL.revokeObjectURL(url) }
+  }, [ready, user?.name, c?.title, teacher, e?.cert, e?.completedAt])
+  if (!ready) return <div className="wrap page"><Empty level="h1" title="No certificate yet" text="Complete every lesson and pass every module quiz to earn it.">{c && <Btn to={`/learn/${id}`}>Continue course</Btn>}</Empty></div>
+  const save = async (ext, name, make) => {
+    setBusy(ext)
+    try { download(await make(art.canvas, title), `${`${BRAND.name} certificate - ${user.name} - ${c.title}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()}.${ext}`); act.toast(`${name} file downloaded`) }
+    catch { act.toast('The file could not be made. Try another format.') }
+    setBusy('')
+  }
+  return <div className="wrap page stack l cert-page"><div className="row between no-print"><h1>Your certificate</h1><div className="row"><Btn kind="line" icon={Printer} disabled={!art} onClick={() => window.print()}>Print</Btn><Btn kind="line" to={`/verify?id=${e.cert}`}>Verify</Btn></div></div>
+    <div className="card row between no-print"><div><h2 className="h4">Download</h2><p className="small mute">A4 page, ready to print. Choose the file you want.</p></div><div className="row" role="group" aria-label="Download the certificate">{FILES.map(([ext, name, make]) => <Btn key={ext} kind={ext === 'pdf' ? '' : 'soft'} icon={Download} disabled={!art || !!busy} onClick={() => save(ext, name, make)}>{busy === ext ? 'Preparing…' : name}</Btn>)}</div></div>
+    <style>{'@media print{@page{size:A4 landscape;margin:0}}'}</style>
+    {bad ? <p className="card" role="alert">The certificate could not be drawn in this browser. Open this page in an up-to-date Chrome, Edge, Firefox or Safari.</p>
+      : art ? <img className="cert" src={art.url} width={A4.px} height={A4.py} alt={`${title}. Teacher: ${teacher}. Completed ${day(e.completedAt)}. Certificate ID ${e.cert}.`} /> : <div className="cert" role="status"><span className="sr">Preparing your certificate</span></div>}</div>
 }

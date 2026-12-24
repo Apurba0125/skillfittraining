@@ -34,10 +34,11 @@ try {
     for (const [name, at] of shots) {
       const path = name === 'quiz' ? `/learn/${quizCourse?.id}?quiz=${quizModule?.id}` : name === 'quiz-editor' ? `/teach/courses/${quizCourse?.id}` : at
       if (name.startsWith('quiz') && !quizModule) continue
-      await page.setViewportSize({ width: 1280, height: name === 'certificate' ? 900 : 800 })
+      await page.setViewportSize({ width: 1280, height: name === 'certificate' ? 1180 : 800 })
       if (name === 'cart') { await page.goto(`${base}/courses/mechanics-jee`, { waitUntil: 'networkidle' }); await page.getByRole('button', { name: 'Add to cart' }).click(); await page.waitForTimeout(300) }
       await page.goto(base + path, { waitUntil: 'networkidle' })
       if (name === 'admin-teacher') await page.locator('dialog[open]').waitFor()
+      if (name === 'certificate') await page.locator('img.cert').waitFor()
       if (name === 'register') {
         await page.getByLabel('Email').fill('new.student@example.com')
         await page.getByRole('button', { name: 'Send code' }).first().click()

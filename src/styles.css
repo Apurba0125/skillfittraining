@@ -118,7 +118,6 @@ td select { min-width: 124px; }
 @media (max-width: 560px) { .foot .logo svg { width: 44px; height: 44px; padding: 6px; } .foot .tagline { font-size: 11.5px; letter-spacing: .16em; } }
 .logo-words b { font: 560 23px/1 var(--display); letter-spacing: .04em; color: #293f4b; }
 .logo-words small { font-size: 9.5px; font-weight: 650; letter-spacing: .2em; text-transform: uppercase; color: #68847d; margin-top: 4px; }
-.cert-brand { display: flex; align-items: center; gap: 1.2cqw; margin-top: 1.4cqw; } .cert-brand svg { width: 4.4cqw; height: auto; }
 .foot .logo svg { width: 54px; height: 54px; padding: 7px; background: #fffefb; border-radius: 12px; }
 .foot .tagline { color: #bca377; font-size: 13px; font-weight: 650; letter-spacing: .22em; text-transform: uppercase; }
 /* Registration, cart and payment */
@@ -412,7 +411,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .room { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: stretch; } .chat { display: grid; grid-template-rows: auto 1fr auto; gap: 14px; max-height: 620px; } .chat ul { overflow-y: auto; display: grid; gap: 14px; align-content: start; }
 
 /* ---------- Certificate ---------- */
-.cert { background: #fffefb; color: var(--ink); border: 1px solid #d9d3bf; aspect-ratio: 1.414; container-type: inline-size; position: relative; overflow: hidden; box-shadow: var(--shadow); max-width: 940px; width: 100%; } .cert > div { position: absolute; inset: 0; padding: 7cqw 8cqw 6cqw 15cqw; display: flex; flex-direction: column; justify-content: space-between; } .cert::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 8cqw; background: var(--blue-deep); } .cert::after { content: ''; position: absolute; left: 10cqw; top: 0; bottom: 0; width: 1px; background: var(--red); } .cert h2 { font-size: 5.6cqw; } .cert .who { font-size: 6.6cqw; font-weight: 650; line-height: 1.1; color: var(--blue-deep); } .cert p { font-size: 2.1cqw; } .cert .what { font-size: 3.2cqw; font-weight: 600; } .cert footer { display: flex; justify-content: space-between; align-items: end; gap: 3cqw; font-size: 1.75cqw; } .cert footer b { display: block; font-size: 2.1cqw; }
+.cert-page { max-width: 1080px; }
+.cert { display: block; width: 100%; height: auto; aspect-ratio: 297 / 210; background: #fffdf8; box-shadow: var(--shadow); }
 
 /* ---------- Manual ---------- */
 .manual { display: grid; grid-template-columns: 250px 1fr; gap: 56px; align-items: start; } .manual nav { position: sticky; top: 98px; max-height: calc(100vh - 120px); overflow-y: auto; display: grid; gap: 2px; } .manual nav a { padding: 7px 12px; border-radius: 9px; color: var(--text); font-weight: 550; } .manual nav a:hover { background: var(--blue-wash); text-decoration: none; }
@@ -567,7 +567,7 @@ svg.plane.inline { position: static; width: 150px; }
 @media (max-width: 345px) { .top .btn { display: none; } .top .icon-btn { width: 36px; } .top .avatar { width: 32px; height: 32px; font-size: 13px; } } /* sign up stays in the menu */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media print {
-  .top, .livebar, .foot, .no-print, .manual nav, .side, .toasts { display: none !important; } .manual, .shell { display: block; } .prose { max-width: none; } .prose h2 { break-after: avoid; } .prose img, .prose table, .prose blockquote { break-inside: avoid; } .prose img { box-shadow: none; max-height: 118mm; width: auto; } .page { padding: 0; } .wrap { width: 100%; } body { font-size: 11.5pt; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .cert { border: 0; box-shadow: none; max-width: none; }
+  .top, .livebar, .foot, .no-print, .manual nav, .side, .toasts { display: none !important; } .manual, .shell { display: block; } .prose { max-width: none; } .prose h2, .prose h3 { break-after: avoid; } .prose img, .prose table, .prose blockquote { break-inside: avoid; } .prose img { box-shadow: none; max-height: 118mm; width: auto; } .page { padding: 0; } .wrap { width: 100%; } body { font-size: 11.5pt; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .cert-page { display: block; max-width: none; padding: 0; margin: 0; } .cert { box-shadow: none; width: 297mm; height: 209.8mm; }
 }
 .panel-link { text-decoration: none; color: inherit; transition: border-color .2s, transform .2s; }
 .panel-link:hover { border-color: var(--blue); transform: translateY(-2px); }

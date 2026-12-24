@@ -215,7 +215,9 @@ The timer keeps running if you leave the page, and the test is submitted when ti
 
 1. Complete every lesson in a course and pass the quiz of every module.
 2. Open **Certificates** in your dashboard and choose **Open**.
-3. Choose **Print or save as PDF**.
+3. Under **Download**, choose the file you want: **PDF** (best for printing and sending), **PNG** (a picture, for sharing online) or **Word**. Or choose **Print**.
+
+The certificate is an A4 page, sideways. To correct the name on it, change your name in **Profile** and open the certificate again.
 
 The certificate ID is your user ID, such as SFS123456, and is the same on all your certificates. Anyone can check a certificate: choose **Verify a certificate** at the bottom of any page and enter the ID. The page lists every course that student has completed. Certificates printed earlier with an ID such as SC-7F3A91 can still be checked.
 
