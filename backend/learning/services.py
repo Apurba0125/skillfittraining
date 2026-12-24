@@ -48,12 +48,16 @@ def test_published(test):
     notify(students_of(test.course), f'New weekly test in {test.course.title}: {test.title}, opens {test.opens_on:%d %b %Y}.', '/student/tests')
 
 
+def kind(lc):
+    return 'offline' if lc.offline else 'live'
+
+
 def live_class_added(lc):
-    notify(students_of(lc.course), f'New live class: {lc.title}, {timezone.localtime(lc.starts_at):%d %b at %H:%M}.', '/student/timetable')
+    notify(students_of(lc.course), f'New {kind(lc)} class: {lc.title}, {timezone.localtime(lc.starts_at):%d %b at %H:%M}{f", {lc.city}" if lc.offline else ""}.', '/student/timetable')
 
 
 def live_class_cancelled(lc):
-    notify(students_of(lc.course), f'Live class cancelled: {lc.title}.', '/student/timetable')
+    notify(students_of(lc.course), f'{kind(lc).capitalize()} class cancelled: {lc.title}.', '/student/timetable')
 
 
 def doubt_answered(doubt, by):

@@ -719,6 +719,37 @@ class UserIds(Base):
         self.assertEqual(t.user_code, 'SFS000001')
 
 
+class OfflineClasses(Base):
+    BODY = {'title': 'Lab day', 'course': 'mechanics-jee', 'min': 90, 'offline': True, 'city': 'Salt Lake, Kolkata', 'venue': 'Room 4, 12 College Road'}
+
+    def shown(self, client):
+        return next(x for x in client.get('/api/state').json()['live'] if x['title'] == 'Lab day')
+
+    def test_an_offline_class_has_a_place(self):
+        soon = (timezone.now() + timedelta(days=2)).isoformat()
+        self.as_(self.teacher)
+        for k in ('city', 'venue'):
+            self.assertEqual(self.post('/api/live', {**self.BODY, 'start': soon, k: ''}).json()['field'], k)
+        self.assertEqual(self.post('/api/live', {**self.BODY, 'start': soon, 'link': 'https://maps.example.com/x'}).status_code, 200)
+        note = Notification.objects.filter(user=self.student).first().text
+        self.assertTrue(note.startswith('New offline class: Lab day') and 'Salt Lake' in note)
+        enrolled = self.client_class()
+        enrolled.force_login(self.student)
+        x = self.shown(enrolled)
+        self.assertEqual((x['offline'], x['venue'], x['link']), (True, self.BODY['venue'], 'https://maps.example.com/x'))
+        x = self.shown(self.client_class())  # a visitor sees the city, not the address
+        self.assertEqual((x['city'], x['venue'], x['link']), (self.BODY['city'], '', ''))
+        self.post(f"/api/live/{x['id']}/cancel", {})
+        self.assertIn('Offline class cancelled', Notification.objects.filter(user=self.student).first().text)
+
+    def test_a_live_class_keeps_no_address(self):
+        self.as_(self.teacher)
+        r = self.post('/api/live', {**self.BODY, 'offline': False, 'start': (timezone.now() + timedelta(days=2)).isoformat()})
+        self.assertEqual(r.status_code, 200)
+        x = self.shown(self.client)
+        self.assertEqual((x['offline'], x['city'], x['venue']), (False, '', ''))
+
+
 class ChatAnswers(Base):
     QA = {'question': 'Do you have a hostel?', 'answer': 'No.\nAll classes are online.', 'keywords': 'room, stay', 'button': True}
 

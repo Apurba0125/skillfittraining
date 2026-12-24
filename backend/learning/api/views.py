@@ -1005,7 +1005,15 @@ def add_live(request):
     title = (d.get('title') or '').strip()
     if len(title) < 4:
         fail('Enter a title of at least 4 characters.', field='title')
-    lc = LiveClass.objects.create(course=c, title=title[:160], starts_at=start, minutes=minutes, link=link, open_to_all=bool(d.get('open')))
+    offline, city, venue = bool(d.get('offline')), '', ''
+    if offline:
+        city, venue = (' '.join(str(d.get(k) or '').split()) for k in ('city', 'venue'))
+        if not 2 <= len(city) <= 80:
+            fail('Enter the area or city.', field='city')
+        if not 5 <= len(venue) <= 300:
+            fail('Enter the full address, up to 300 characters.', field='venue')
+    lc = LiveClass.objects.create(course=c, title=title[:160], starts_at=start, minutes=minutes, link=link, open_to_all=bool(d.get('open')),
+                                  offline=offline, city=city, venue=venue)
     services.live_class_added(lc)
     return ok(request)
 

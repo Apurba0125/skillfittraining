@@ -44,7 +44,8 @@ const PAGES = [
   ['payments', 'Payments', 'Every payment and its bank status; ask the bank again or resend the email'],
   ['users', 'Users and teachers', 'Add teachers and administrators, edit details, reset passwords, suspend'],
   ['doubts', 'Doubts', 'Answer any student’s question'],
-  ['live', 'Live classes', 'Schedule or cancel classes for any course'],
+  ['live', 'Live classes', 'Schedule or cancel online classes for any course'],
+  ['offline', 'Offline classes', 'Schedule or cancel in-person classes for any course'],
   ['messages', 'Messages', 'Read and close messages from the contact page'],
   ['chat', 'Chat answers', 'Write questions and answers for Disha, the help chat'],
 ]

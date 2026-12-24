@@ -8,9 +8,10 @@ How it works, in short:
 2. They register with their email address and mobile number. A one-time code is sent to each, to prove they are theirs.
 3. They add courses to the cart and pay on the HDFC Bank payment page.
 4. Their account is created, and an email arrives with their **user ID**, registered mobile number and password.
-5. They log in, choose their own password, and every lesson of the course opens.
+5. They log in, choose their own password, and the first module of the course opens.
+6. They watch the videos and pass the quiz of each module to open the next one. After the last quiz they get their certificate.
 
-Teachers do not register on the website. The administrator adds each teacher from the admin pages, and the teacher receives their login details by email.
+Teachers do not register on the website. The administrator adds each teacher from the admin pages, and the teacher receives their login details by email. Teachers build the courses and upload the videos; an administrator approves them.
 
 > In the demo, the people, courses, prices and ratings are samples. Until the bank and SMS keys are set up, a test page stands in for the bank and codes are shown on screen.
 
@@ -23,14 +24,19 @@ The bar at the top is on every page. On a phone, tap the menu button at the top 
 | Menu item | What it opens |
 | --- | --- |
 | Courses | All departments and the full course list |
-| Live classes | The timetable of upcoming classes |
+| Live classes | The timetable of upcoming online classes |
+| Offline classes | Classes held in person, with their city |
 | Weekly tests | The weekly tests of every course |
 | Teachers | A page about each teacher |
 | About | About the platform |
 | Search | Finds courses by title, department or teacher |
 | Cart | The courses you are about to buy |
 | Bell | Your notifications |
-| Your initials | Dashboard, profile, this manual and log out |
+| Your initials or picture | Dashboard, profile, your certificates, this manual and log out |
+
+When you are logged in, your dashboard has its own menu. The number beside an item shows how many things are waiting. Disha, the helper at the bottom right, answers questions at any time.
+
+At the bottom of every page, **Verify a certificate** checks a certificate by its ID, and **Contact** sends us a message.
 
 ## Students: find and buy a course
 
@@ -99,11 +105,27 @@ After your first payment you receive an email with:
 
 To buy more courses later, log in first. They are added to the same account.
 
-### Change your password or details
+### Your dashboard
+
+| Page | What it shows |
+| --- | --- |
+| Overview | Your course in progress, tests to take, certificates and next classes |
+| My courses | Courses in progress and completed, with your progress |
+| Weekly tests | Tests to take, coming up and taken |
+| Timetable | Your live and offline classes |
+| Doubts | Your questions and the answers |
+| Certificates | Your certificates and their ID |
+| Saved | Courses you marked with the heart |
+| Purchases | Your payments |
+| User manual | This manual |
+
+### Change your password, picture or details
+
+![Profile page](/manual/profile.png)
 
 Open the menu under your initials and choose **Profile**. You can change your name and your password.
 
-To add your picture, choose a file under **Photo** and then **Save profile**. It appears instead of your initials. Only you, teachers and administrators can see it. To change it, choose **Remove**, pick another file and save again.
+To add your picture, choose a file under **Photo** (PNG, JPG or WebP, up to 5 MB) and then **Save profile**. It appears instead of your initials. Only you, teachers and administrators can see it. To change it, choose **Remove**, pick another file and save again.
 
 Your email and mobile number were verified, so to change them, ask an administrator from the **Contact** page.
 
@@ -125,6 +147,8 @@ A green tick in the course content list marks a completed lesson. If a lesson sa
 
 ### Pass the module quiz
 
+![Module quiz](/manual/quiz.png)
+
 Each module ends with a quiz. The next module stays locked until you pass it.
 
 1. Complete every lesson of the module, then choose **Module quiz**.
@@ -132,13 +156,21 @@ Each module ends with a quiz. The next module stays locked until you pass it.
 3. If you do not reach the pass marks, look at the lessons again and choose **Try again**. You can try until you pass.
 4. After you pass, you see the right answers explained. Choose **Go to the next module**.
 
+### Review a course
+
+When you have completed half of a course, open its course page to give it a rating and write a review for other students.
+
 ### Ask a doubt
 
 1. In the lesson, open the **Doubts** tab.
 2. Write what you tried and where you got stuck, then choose **Send doubt**.
 3. You are notified when the teacher answers. All your doubts are under **Doubts** in the dashboard.
 
-## Students: live classes
+## Students: live and offline classes
+
+Live classes are online. Offline classes are held in person. Both are on your **Timetable**, and you are notified when a class is scheduled or cancelled.
+
+### Live classes
 
 ![Live classes](/manual/live.png)
 
@@ -146,6 +178,16 @@ Each module ends with a quiz. The next module stays locked until you pass it.
 - Choose **Add to timetable** to keep a class on your **Timetable**. Classes for your courses are added for you.
 - Choose **Join class** when it shows **Live now**.
 - In the room, write in the class chat or choose **Raise hand**. Choose **Leave class** when you finish.
+
+### Offline classes
+
+![Offline classes](/manual/offline.png)
+
+1. Open **Offline classes** at the top of the page, or your **Timetable**.
+2. Choose **Address** to see the date, time, city and full address.
+3. Choose **Open map** to find the way, and **Add to timetable** to keep the class there.
+
+Everyone can see the city. The full address appears only if you can attend: the class is for your course, or it is **Open to all** and you are logged in.
 
 ## Students: weekly tests
 
@@ -200,7 +242,7 @@ Choose **Forgot your password?** on the log in page and write to us. An administ
 5. Add modules and lessons. Each lesson needs a title and a length in minutes.
 6. Give each lesson its video: upload a file (MP4 or WebM, up to 500 MB). You can also do this later from **Videos** in the menu.
 7. Write the lesson notes, and attach a notes file if you have one, such as a PDF or slides (up to 50 MB). Students read the notes under the video and can download the file.
-8. Open the **quiz** at the end of each module. Write the questions, mark the right answers, and set the **Marks for each right answer** and the **Marks needed to pass**. Every module needs a quiz before you can send the course for review.
+8. Open the **quiz** at the end of each module. Write the questions, mark the right answers, and set the **Marks for each right answer** and the **Marks needed to pass**. Every module needs a quiz before you can send the course for review (see **Write a module quiz** below).
 9. Choose **Send for review**, or **Save draft** to finish later.
 
 ![Course editor](/manual/editor.png)
@@ -216,7 +258,20 @@ The administrator sets the course price and publishes it.
 
 If a course is returned, the reason appears under its title in **My courses**. Changes to a published course appear to students as soon as you save, except new videos, which an administrator approves first.
 
+### Write a module quiz
+
+![Module quiz editor](/manual/quiz-editor.png)
+
+1. Open the course in **My courses**. The quiz is at the end of each module; choose it to open it, or choose **Add a quiz** if there is none.
+2. Enter the **Marks for each right answer** and the **Marks needed to pass**. The total is shown beside it.
+3. Write each question with four options, select the circle beside the right one, and add an explanation if you wish. **Add question** adds another.
+4. Save the course.
+
+Students take the quiz after completing every lesson of the module, and can try again until they pass. They see the right answers and your explanations only after passing. The next module opens then.
+
 ### Upload videos
+
+![Videos page](/manual/videos.png)
 
 Open **Videos** in the menu to see every lesson of your courses and the state of its video.
 
@@ -245,7 +300,7 @@ Students of the course are notified when you publish a test, and they can take i
 
 The list shows how many students have taken each test and their average. Choose **Results** to see each student’s score. Once a student has taken a test, its questions, time and marks are locked so that every score stays fair; the title, week and opening day can still change.
 
-## Teachers: live classes and doubts
+## Teachers: live classes, offline classes and doubts
 
 ### Schedule a live class
 
@@ -256,6 +311,17 @@ The list shows how many students have taken each test and their average. Choose 
 5. Choose **Schedule class**. Students of the course are notified.
 
 To call off a class, choose **Cancel class** below it. Students of the course are told.
+
+### Schedule an offline class
+
+![Schedule an offline class](/manual/offline-form.png)
+
+1. Open **Offline classes** and choose **Schedule a class**.
+2. Enter the title, course, date, time and length, as for a live class.
+3. Enter the **Area or city**, which everyone can see, and the **Full address**, which only students who can attend can see. Add a map link if you have one.
+4. Tick **Open to all students** if the class is not only for the course, then choose **Schedule class**. Students of the course are notified.
+
+Cancel it in the same way as a live class. A class cannot be edited: to change the time or place, cancel it and schedule a new one.
 
 ### Answer doubts
 
@@ -269,7 +335,7 @@ Log in with your user ID, email or mobile number. Open the menu under your initi
 
 ![Administrator overview](/manual/admin.png)
 
-Administrators manage everything from the admin pages inside the website. Log in with an administrator account and you arrive at the **Overview**. It shows the money received this month, students, teachers, departments, published courses, enrolments, doubts waiting and open messages, then what needs attention: payments that need checking and courses waiting for review.
+Administrators manage everything from the admin pages inside the website. Log in with an administrator account and you arrive at the **Overview**. It shows the money received this month, students, teachers, departments, published courses, enrolments, doubts waiting and open messages, then what needs attention: payments that need checking, courses waiting for review and more.
 
 The menu on the left opens each part. A number beside an item shows how many are waiting.
 
@@ -283,7 +349,8 @@ The menu on the left opens each part. A number beside an item shows how many are
 | Payments | Every payment and its bank status; ask the bank again, resend the email, or open the courses of a payment that needed checking |
 | Users and teachers | Add teachers and administrators, edit details, reset passwords, suspend or restore accounts |
 | Doubts | Answer any student’s question |
-| Live classes | Schedule a class for any published course, or cancel one |
+| Live classes | Schedule an online class for any published course, or cancel one |
+| Offline classes | Schedule an in-person class for any published course, or cancel one |
 | Messages | Read messages from the contact page, reply by email and mark them as done |
 | Chat answers | Write questions and answers for Disha, the help chat. They come before her built-in answers |
 
@@ -300,23 +367,53 @@ Open **Courses**. The buttons at the top show the courses in each status, and yo
 - **Set a price:** choose the price in the **Price** column, type the new price in rupees and choose **Save price**. A price of 0 makes the course free. Students who already paid keep their access.
 - **Review a teacher’s course:** choose **In review**, read the course with **Edit** or from the course page, then choose **Publish**, or **Return** to send it back to the teacher as a draft with a note saying what to change.
 - **Take a course off the catalogue:** choose **Unpublish** and write a note for the teacher. Students already enrolled keep their access.
-- **Create a course yourself:** choose **New course**. Fill in the title, department, the **Teacher** it belongs to, the **Price** and the **Status**, then the modules and lessons with videos and notes, and choose **Create course**.
+- **Create a course yourself:** choose **New course**. Fill in the title, department, the **Teacher** it belongs to, the **Price** and the **Status**, then the modules and lessons with videos and notes, and a quiz for each module, and choose **Create course**.
 - **Delete a course:** choose the bin. Its lessons, files, tests and enrolments are deleted with it; payment records are kept. To stop new students without affecting enrolled ones, unpublish it instead.
 
 The teacher is told by a notification each time a course is published, returned or unpublished. A course can be published only when every module has a quiz.
 
+### Module quizzes
+
+Open a course with **Edit**. The quiz is at the end of each module. Set the **Marks for each right answer** and the **Marks needed to pass**, write the questions and select the right option of each. Students must reach the pass marks to open the next module. Teachers normally write the quizzes, and you can change them.
+
 ### Approve videos
+
+![Approve videos](/manual/admin-videos.png)
 
 Open **Videos**. The number beside it in the menu shows how many are waiting.
 
 1. Choose **Watch and decide** beside a video, and watch it.
 2. Choose **Approve** to show it to students, or **Return with a note** to tell the teacher what to change.
 
-Videos you upload yourself are approved at once. When a teacher replaces a video, the new one needs approval again. Videos of draft courses appear here after the teacher sends the course for review.
+**No video** lists the lessons that still need one. Videos you upload yourself are approved at once. When a teacher replaces a video, the new one needs approval again. Videos of draft courses appear here after the teacher sends the course for review.
 
 ### Weekly tests
 
 Open **Weekly tests** to see the tests of every course. Choose **New weekly test** or **Edit** to use the same test editor as teachers. **Unpublish** takes a test back to a draft. Under **Results**, **Allow a retake** deletes a student’s result so they can take that test again; they are told.
+
+### Live and offline classes
+
+Open **Live classes** for online classes, or **Offline classes** for classes held in person, and choose **Schedule a class**.
+
+1. Enter the title, course, date, time and length. The class belongs to the teacher of that course.
+2. For a live class, add a Zoom, Google Meet or stream link. For an offline class, enter the **Area or city**, which everyone can see, and the **Full address**, which only students who can attend can see, with a map link if you have one.
+3. Tick **Open to all students** if the class is not only for the course, then choose **Schedule class**.
+
+Students of the course are notified. **Cancel class** calls it off and tells them. To change the time or place, cancel the class and schedule a new one.
+
+### Doubts and messages
+
+**Doubts** lists questions students asked in their lessons; answer any of them. **Messages** lists what people wrote on the **Contact** page: choose **Reply** to answer by email, then **Mark as done**.
+
+### Chat answers
+
+![Chat answers](/manual/admin-chat.png)
+
+Disha, the help chat, already answers questions about courses, prices, payments and more. To add your own:
+
+1. Open **Chat answers** and choose **Add a question**.
+2. Write the question and the answer. Under **Other words**, add words people may use for the same thing.
+3. Tick the box to show the question as a button in the chat, if you wish, then choose **Add question**.
 
 ### Enrolments
 
@@ -329,6 +426,8 @@ Open **Enrolments** to see who is enrolled in which course, their progress and c
 1. Open **Users and teachers** and choose **Add a teacher or administrator**.
 2. Enter the name, email and mobile number, choose the role **Teacher** and their department. You can also add their photo (students can have one too), what they teach and a short description for their public page.
 3. Choose **Add and email login details**. The teacher is emailed their user ID and the default password, **skill@2026**, and must choose their own password when they first log in.
+
+Every person gets their own user ID: **SFS** and a number for a student, **SFT** for a teacher and **SF** for an administrator.
 
 Administrators are added the same way with the role **Administrator**.
 
@@ -380,6 +479,7 @@ Only a super administrator can make another administrator a super administrator 
 | A video reached the end but the lesson is not complete | Watch the parts you skipped, until 80% is watched |
 | A weekly test will not start | Check its opening day under **Coming up**. Each test can be taken once |
 | “This page is for teachers” | Log in with the right kind of account |
+| I cannot see the address of an offline class | The class is for students of its course. Buy the course, or look for a class marked **Open to all** and log in |
 | No certificate appears | Check that every lesson and module quiz has a green tick |
 
 For anything else, use the **Contact** page or write to {{email}}.

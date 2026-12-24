@@ -163,13 +163,14 @@ def build_state(request):
     reviews = [{'id': str(r.pk), 'uid': str(r.student_id), 'course': r.course.slug, 'stars': r.stars, 'text': r.text, 'at': iso(r.created_at)}
                for r in Review.objects.filter(course_id__in=ids).select_related('course')]
 
-    # Live classes from yesterday on; the join link only for those who may join
+    # Live and offline classes from yesterday on; the link and the full address only for those who may join
     lq = LiveClass.objects.filter(cancelled=False, starts_at__gte=timezone.now() - timedelta(days=1), course_id__in=ids).select_related('course')
     live = []
     for lc in lq:
         may = bool(u) and (admin or lc.course_id in own or lc.course_id in enrolled or lc.open_to_all)
         live.append({'id': str(lc.pk), 'title': lc.title, 'course': lc.course.slug, 'teacher': str(lc.course.teacher_id), 'start': iso(lc.starts_at),
-                     'min': lc.minutes, 'open': lc.open_to_all, 'link': lc.link if may else ''})
+                     'min': lc.minutes, 'open': lc.open_to_all, 'link': lc.link if may else '',
+                     'offline': lc.offline, 'city': lc.city, 'venue': lc.venue if may else ''})
 
     # People: teachers are public; others only by name where they appear; administrators see everyone in full
     people = {x.pk: x for x in User.objects.filter(role=User.Role.TEACHER, courses__in=ids).distinct()}

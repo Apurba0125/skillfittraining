@@ -30,7 +30,7 @@ class SkillFitAdminSite(admin.AdminSite):
             ('Payments that need checking', Order.objects.filter(status='review').count(), 'learning/order/?status__exact=review'),
             ('Doubts without an answer', Doubt.objects.filter(answer='').count(), 'learning/doubt/?answered=no'),
             ('Open contact messages', ContactMessage.objects.filter(done=False).count(), 'learning/contactmessage/?done__exact=0'),
-            ('Live classes this week', LiveClass.objects.filter(cancelled=False, starts_at__date__gte=today, starts_at__date__lte=today + timezone.timedelta(days=7)).count(), 'learning/liveclass/'),
+            ('Classes this week', LiveClass.objects.filter(cancelled=False, starts_at__date__gte=today, starts_at__date__lte=today + timezone.timedelta(days=7)).count(), 'learning/liveclass/'),
         ]
         quick = [
             ('Add a department', 'learning/department/add/'),
@@ -40,7 +40,7 @@ class SkillFitAdminSite(admin.AdminSite):
             ('Set course prices', 'learning/course/'),
             ('See payments', 'learning/order/'),
             ('Enrol a student', 'learning/enrolment/add/'),
-            ('Schedule a live class', 'learning/liveclass/add/'),
+            ('Schedule a class', 'learning/liveclass/add/'),
         ]
         waiting = Course.objects.filter(status='review').select_related('teacher', 'department')[:8]
         return super().index(request, {'stats': stats, 'todo': todo, 'quick': quick, 'waiting': waiting, **(extra_context or {})})

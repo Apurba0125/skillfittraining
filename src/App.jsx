@@ -22,7 +22,8 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="courses" element={<P.CataloguePage />} />
         <Route path="courses/:id" element={<P.CoursePage />} />
-        <Route path="live" element={<P.LivePage />} />
+        <Route path="live" element={<P.LivePage key="live" />} />
+        <Route path="offline" element={<P.LivePage key="offline" offline />} />
         <Route path="tests" element={<P.TestsPage />} />
         <Route path="teachers" element={<P.TeachersPage />} />
         <Route path="teachers/:id" element={<P.TeacherPage />} />
@@ -36,6 +37,7 @@ export default function App() {
 
         <Route element={<Need />}>
           <Route path="live/:id" element={<L.LiveRoom />} />
+          <Route path="offline/:id" element={<L.LiveRoom />} />
           <Route path="profile" element={<A.ProfilePage />} />
           <Route path="notifications" element={<A.NotificationsPage />} />
         </Route>
@@ -64,7 +66,8 @@ export default function App() {
           <Route path="courses/:id" element={<T.CourseEditor />} />
           <Route path="videos" element={<V.TeachVideos />} />
           <Route path="help" element={<H.PanelHelp role="teacher" />} />
-          <Route path="live" element={<T.TeachLive />} />
+          <Route path="live" element={<T.TeachLive key="live" />} />
+          <Route path="offline" element={<T.TeachLive key="offline" offline />} />
           <Route path="doubts" element={<T.TeachDoubts />} />
           <Route path="tests" element={<T.TeachTests />} />
           <Route path="tests/new" element={<T.TestEditor />} />
@@ -85,7 +88,8 @@ export default function App() {
           <Route path="payments" element={<Ad.AdminPayments />} />
           <Route path="users" element={<Ad.AdminUsers />} />
           <Route path="doubts" element={<T.TeachDoubts />} />
-          <Route path="live" element={<T.TeachLive />} />
+          <Route path="live" element={<T.TeachLive key="live" />} />
+          <Route path="offline" element={<T.TeachLive key="offline" offline />} />
           <Route path="messages" element={<Ad.AdminMessages />} />
           <Route path="chat" element={<Ad.AdminChat />} />
           <Route path="help" element={<H.PanelHelp role="admin" />} />

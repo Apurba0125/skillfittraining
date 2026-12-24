@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BellRing, Heart } from 'lucide-react'
+import { Bell, BellRing, Heart, MapPin } from 'lucide-react'
 import { day, hours, liveStatus, rupees, time, useStore } from '../store'
 import { allLessons, totalMin } from '../data/courses'
 import { isOpen, scoreTest } from '../data/tests'
@@ -41,12 +41,15 @@ export const dayName = (d) => {
 export function LiveAction({ l }) {
   const { user, reminders, act } = useStore()
   const st = liveStatus(l), on = reminders.includes(l.id)
-  return st === 'live' ? <Btn size="sm" to={`/live/${l.id}`}>Join class</Btn>
+  const place = l.offline && <Btn size="sm" kind="line" icon={MapPin} to={`/offline/${l.id}`}>Address</Btn>
+  return st === 'live' ? place || <Btn size="sm" to={`/live/${l.id}`}>Join class</Btn>
     : st === 'ended' ? <Badge>Ended</Badge>
-    : user?.role === 'student' ? <Btn size="sm" kind={on ? 'soft' : 'line'} icon={on ? BellRing : Bell} aria-pressed={on} onClick={() => { act.toggleReminder(l.id); act.toast(on ? 'Removed from your timetable' : 'Added to your timetable') }}>{on ? 'On timetable' : 'Add to timetable'}</Btn>
-    : <Btn size="sm" kind="line" to={`/live/${l.id}`}>Details</Btn>
+    : user?.role === 'student' ? <>{place}<Btn size="sm" kind={on ? 'soft' : 'line'} icon={on ? BellRing : Bell} aria-pressed={on} onClick={() => { act.toggleReminder(l.id); act.toast(on ? 'Removed from your timetable' : 'Added to your timetable') }}>{on ? 'On timetable' : 'Add to timetable'}</Btn></>
+    : place || <Btn size="sm" kind="line" to={`/live/${l.id}`}>Details</Btn>
 }
-const LiveTags = ({ l }) => <>{liveStatus(l) === 'live' && <Badge tone="red"><span className="dot" />Live now</Badge>}{l.open && <Badge tone="ok">Open to all</Badge>}</>
+// Where an offline class is held: the address for those who may attend, the city for everyone else
+export const Place = ({ l }) => l.offline ? <span className="row tight" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}><MapPin size={16} aria-hidden style={{ flex: 'none', marginTop: 4 }} /><span>{l.venue ? `${l.venue}, ${l.city}` : l.city}</span></span> : null
+const LiveTags = ({ l }) => <>{liveStatus(l) === 'live' && <Badge tone="red"><span className="dot" />{l.offline ? 'Happening now' : 'Live now'}</Badge>}{l.offline && <Badge tone="blue">Offline</Badge>}{l.open && <Badge tone="ok">Open to all</Badge>}</>
 
 export function LiveCard({ l }) {
   const { course, person } = useStore()
@@ -55,7 +58,7 @@ export function LiveCard({ l }) {
     <article className="ticket" style={{ '--c': `color-mix(in oklab, ${c?.color ?? '#2b3fd0'} 62%, #12163a)` }}>
       <div className="date"><span>{d.toLocaleDateString('en-IN', { weekday: 'short' })}</span><b>{d.getDate()}</b><span>{d.toLocaleDateString('en-IN', { month: 'short' })}</span></div>
       <div className="in">
-        <div className="stack s"><div className="row tight"><span className="strong">{time(l.start)}</span><span className="mute small">{hours(l.min)}</span><LiveTags l={l} /></div><h3>{l.title}</h3><p className="small"><Link to={`/courses/${c?.id}`}>{c?.title}</Link></p></div>
+        <div className="stack s"><div className="row tight"><span className="strong">{time(l.start)}</span><span className="mute small">{hours(l.min)}</span><LiveTags l={l} /></div><h3>{l.title}</h3><p className="small"><Link to={`/courses/${c?.id}`}>{c?.title}</Link></p>{l.offline && <div className="small"><Place l={l} /></div>}</div>
         <div className="row between"><span className="who"><Portrait id={l.teacher} size={34} />{person(l.teacher)?.name}</span><LiveAction l={l} /></div>
       </div>
     </article>
@@ -70,7 +73,7 @@ export function LiveRow({ l, showDay }) {
       <div className="when">{showDay && <span className="small">{dayName(l.start)}</span>}<b>{time(l.start)}</b><span className="mute small">{hours(l.min)}</span></div>
       <div className="stack s" style={{ gap: 3 }}>
         <div className="row" style={{ gap: 8 }}><h4>{l.title}</h4><LiveTags l={l} /></div>
-        <p className="mute small">{person(l.teacher)?.name}, for <Link to={`/courses/${c?.id}`}>{c?.title}</Link></p>
+        <p className="mute small">{person(l.teacher)?.name}, for <Link to={`/courses/${c?.id}`}>{c?.title}</Link></p>{l.offline && <div className="small"><Place l={l} /></div>}
       </div>
       <div className="row"><LiveAction l={l} /></div>
     </div>

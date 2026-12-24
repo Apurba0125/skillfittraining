@@ -575,20 +575,31 @@ class Review(models.Model):
 
 
 class LiveClass(models.Model):
+    """A scheduled class: online with a video link, or offline (in person) with an address."""
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='live_classes')
     title = models.CharField(max_length=160)
     starts_at = models.DateTimeField()
     minutes = models.PositiveSmallIntegerField(default=60, validators=[MinValueValidator(10)])
-    link = models.URLField('video link', blank=True, help_text='Zoom, Google Meet or any stream.')
+    offline = models.BooleanField('offline class', default=False, help_text='Held in person instead of online.')
+    link = models.URLField('link', blank=True, help_text='Online: Zoom, Google Meet or any stream. Offline: a map link.')
+    city = models.CharField('area or city', max_length=80, blank=True, help_text='Offline classes only. Everyone can see it.')
+    venue = models.CharField('full address', max_length=300, blank=True, help_text='Offline classes only. Shown only to those who may attend.')
     open_to_all = models.BooleanField(default=False, help_text='Any logged-in student can join, not only those enrolled.')
     cancelled = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['starts_at']
-        verbose_name_plural = 'live classes'
+        verbose_name = 'class'
+        verbose_name_plural = 'live and offline classes'
 
     def __str__(self):
         return self.title
+
+    def clean(self):
+        if self.offline:
+            missing = {k: 'An offline class needs this.' for k in ('city', 'venue') if not getattr(self, k).strip()}
+            if missing:
+                raise ValidationError(missing)
 
 
 class SavedCourse(models.Model):

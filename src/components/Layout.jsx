@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bot, CircleHelp, Clapperboard, Award, BarChart3, Bell, BookOpen, Building2, CalendarDays, ChevronDown, ClipboardCheck, GraduationCap, Heart, Home, LogOut, Mail, Menu, MessageCircleQuestion, Receipt, Search, ShieldCheck, ShoppingCart, UserRound, Users, X } from 'lucide-react'
+import { Bot, CircleHelp, Clapperboard, Award, BarChart3, Bell, BookOpen, Building2, CalendarDays, ChevronDown, ClipboardCheck, GraduationCap, Heart, Home, LogOut, Mail, MapPin, Menu, MessageCircleQuestion, Receipt, Search, ShieldCheck, ShoppingCart, UserRound, Users, X } from 'lucide-react'
 import { homeFor, liveStatus, useStore, day } from '../store'
 import { isOpen } from '../data/tests'
 import { BRAND } from '../data/seed'
@@ -39,7 +39,7 @@ function SearchBox() {
   )
 }
 
-const MAIN = [['/live', 'Live classes'], ['/tests', 'Weekly tests'], ['/teachers', 'Teachers'], ['/about', 'About']]
+const MAIN = [['/live', 'Live classes'], ['/offline', 'Offline classes'], ['/tests', 'Weekly tests'], ['/teachers', 'Teachers'], ['/about', 'About']]
 
 function Header() {
   const { s, user, course, inbox, act, depts } = useStore()
@@ -103,7 +103,7 @@ const SearchBoxMobile = () => <div style={{ paddingBottom: 8 }}><style>{'.menu .
 
 function LiveBar() {
   const { live, user } = useStore()
-  const l = live.find((x) => liveStatus(x) === 'live')
+  const l = live.find((x) => !x.offline && liveStatus(x) === 'live')
   if (!l || (user && user.role !== 'student')) return null
   return <div className="livebar"><div className="wrap"><span className="dot" /><span>Live now: {l.title}</span><Link to={`/live/${l.id}`}>Join class</Link></div></div>
 }
@@ -113,7 +113,7 @@ function Footer() {
     <footer className="foot">
       <div className="wrap cols">
         <div className="stack"><Logo /><p className="tagline">Learn · Develop · Excel</p><p style={{ maxWidth: '36ch' }}>Courses, live classes, weekly tests and certificates for school, college and work.</p><p>{BRAND.email}<br />{BRAND.phone}</p></div>
-        <div><h3>Learn</h3>{[['/courses', 'All courses'], ['/live', 'Live classes'], ['/tests', 'Weekly tests'], ['/verify', 'Verify a certificate']].map(([a, b]) => <div key={a}><Link to={a}>{b}</Link></div>)}</div>
+        <div><h3>Learn</h3>{[['/courses', 'All courses'], ['/live', 'Live classes'], ['/offline', 'Offline classes'], ['/tests', 'Weekly tests'], ['/verify', 'Verify a certificate']].map(([a, b]) => <div key={a}><Link to={a}>{b}</Link></div>)}</div>
         <div><h3>{BRAND.name}</h3>{[['/about', 'About'], ['/teachers', 'Teachers'], ['/contact?topic=Teaching', 'Teach with us'], ['/register', 'Register']].map(([a, b]) => <div key={a}><Link to={a}>{b}</Link></div>)}</div>
         <div><h3>Support</h3>{[['/help', 'User manual'], ['/contact', 'Contact'], ['/terms', 'Terms and privacy']].map(([a, b]) => <div key={a}><Link to={a}>{b}</Link></div>)}</div>
       </div>
@@ -133,9 +133,9 @@ export function Layout({ bare }) {
 
 const SIDE = {
   student: [['/student', Home, 'Overview'], ['/student/courses', BookOpen, 'My courses'], ['/student/tests', ClipboardCheck, 'Weekly tests'], ['/student/timetable', CalendarDays, 'Timetable'], ['/student/doubts', MessageCircleQuestion, 'Doubts'], ['/student/certificates', Award, 'Certificates'], ['/student/saved', Heart, 'Saved'], ['/student/purchases', Receipt, 'Purchases'], ['/student/help', CircleHelp, 'User manual']],
-  teacher: [['/teach', Home, 'Overview'], ['/teach/courses', BookOpen, 'My courses'], ['/teach/videos', Clapperboard, 'Videos'], ['/teach/tests', ClipboardCheck, 'Weekly tests'], ['/teach/live', CalendarDays, 'Live classes'], ['/teach/doubts', MessageCircleQuestion, 'Doubts'], ['/teach/help', CircleHelp, 'User manual']],
+  teacher: [['/teach', Home, 'Overview'], ['/teach/courses', BookOpen, 'My courses'], ['/teach/videos', Clapperboard, 'Videos'], ['/teach/tests', ClipboardCheck, 'Weekly tests'], ['/teach/live', CalendarDays, 'Live classes'], ['/teach/offline', MapPin, 'Offline classes'], ['/teach/doubts', MessageCircleQuestion, 'Doubts'], ['/teach/help', CircleHelp, 'User manual']],
   // Administrators manage everything from these pages inside the website
-  admin: [['/admin', BarChart3, 'Overview'], ['/admin/departments', Building2, 'Departments'], ['/admin/courses', BookOpen, 'Courses'], ['/admin/videos', Clapperboard, 'Videos'], ['/admin/tests', ClipboardCheck, 'Weekly tests'], ['/admin/enrolments', GraduationCap, 'Enrolments'], ['/admin/payments', Receipt, 'Payments'], ['/admin/users', Users, 'Users and teachers'], ['/admin/doubts', MessageCircleQuestion, 'Doubts'], ['/admin/live', CalendarDays, 'Live classes'], ['/admin/messages', Mail, 'Messages'], ['/admin/chat', Bot, 'Chat answers'], ['/admin/help', CircleHelp, 'User manual']],
+  admin: [['/admin', BarChart3, 'Overview'], ['/admin/departments', Building2, 'Departments'], ['/admin/courses', BookOpen, 'Courses'], ['/admin/videos', Clapperboard, 'Videos'], ['/admin/tests', ClipboardCheck, 'Weekly tests'], ['/admin/enrolments', GraduationCap, 'Enrolments'], ['/admin/payments', Receipt, 'Payments'], ['/admin/users', Users, 'Users and teachers'], ['/admin/doubts', MessageCircleQuestion, 'Doubts'], ['/admin/live', CalendarDays, 'Live classes'], ['/admin/offline', MapPin, 'Offline classes'], ['/admin/messages', Mail, 'Messages'], ['/admin/chat', Bot, 'Chat answers'], ['/admin/help', CircleHelp, 'User manual']],
 }
 
 /* Only the given role may open the pages inside. Signed-out visitors go to log in and come back. */

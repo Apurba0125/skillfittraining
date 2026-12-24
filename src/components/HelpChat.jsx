@@ -37,8 +37,13 @@ const TOPICS = [
   { id: 'depts', keys: ['department', 'departments', 'subject', 'subjects', 'category', 'categories', 'stream', 'what courses', 'which courses', 'courses available', 'course list', 'all courses'], say: (q, d) => ({
     text: 'Courses are grouped into these departments:', items: d.depts.map((x) => [`/courses?cat=${x.id}`, x.name, n_(d.published.filter((c) => c.cat === x.id).length, 'course')]), links: [['/courses', 'See every course']],
   }) },
+  { id: 'offline', keys: ['offline', 'offline class', 'offline classes', 'in person', 'classroom', 'physical class', 'venue', 'face to face'], say: (q, d) => {
+    const next = d.live.filter((l) => l.offline && liveStatus(l) !== 'ended').slice(0, 4)
+    return { text: next.length ? 'Teachers also hold classes in person. Coming up:' : 'Teachers can hold classes in person. None are scheduled right now.',
+      items: next.map((l) => [`/offline/${l.id}`, l.title, `${dayName(l.start)}, ${time(l.start)}, ${l.city}`]), links: [['/offline', 'All offline classes']] }
+  } },
   { id: 'live', keys: ['live', 'live class', 'live classes', 'class timing', 'schedule', 'timetable', 'zoom', 'meet', 'online class'], say: (q, d) => {
-    const next = d.live.filter((l) => liveStatus(l) !== 'ended').slice(0, 4)
+    const next = d.live.filter((l) => !l.offline && liveStatus(l) !== 'ended').slice(0, 4)
     return { text: next.length ? 'Teachers run live classes for their courses. Coming up:' : 'Teachers run live classes for their courses. None are scheduled right now.',
       items: next.map((l) => [`/live/${l.id}`, l.title, liveStatus(l) === 'live' ? 'Live now' : `${dayName(l.start)}, ${time(l.start)}`]), links: [['/live', 'All live classes']] }
   } },

@@ -90,6 +90,10 @@ class Command(BaseCommand):
         for lc in d['live']:
             LiveClass.objects.create(course=courses[lc['course']], title=lc['title'], starts_at=now + timedelta(minutes=lc['starts_in_minutes']),
                                      minutes=lc['minutes'], open_to_all=lc['open'])
+        for slug, title, days, city, venue, everyone in [('mechanics-jee', 'Physics lab day', 3, 'Salt Lake, Kolkata', 'Room 4, 12 Sample Road', False),
+                                                         ('interview-english', 'Mock interviews in person', 6, 'Howrah', 'Hall B, 3 Sample Street', True)]:
+            LiveClass.objects.create(course=courses[slug], title=title, starts_at=(timezone.localtime(now) + timedelta(days=days)).replace(hour=11, minute=0, second=0, microsecond=0),
+                                     minutes=120, offline=True, city=city, venue=venue, open_to_all=everyone)
         for n in d['notifications']:
             link = n['link'].replace('/admin/courses', '/admin/courses?status=review')
             Notification.objects.create(user=users[n['user']], text=n['text'], link=link, read=n['read'], created_at=day(n['days']))

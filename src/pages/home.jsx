@@ -101,7 +101,7 @@ export function HomePage() {
   const { published, live, user, s, pct, course, depts } = useStore()
   const [cat, setCat] = useState('all'), [ans, setAns] = useState(null), [tour, setTour] = useState(TOUR[0])
   const top = [...published].filter((c) => cat === 'all' || c.cat === cat).sort((a, b) => b.learners - a.learners).slice(0, 4)
-  const classes = live.filter((l) => liveStatus(l) !== 'ended'), first = classes[0]
+  const soon = live.filter((l) => liveStatus(l) !== 'ended'), classes = soon.filter((l) => !l.offline), inPerson = soon.filter((l) => l.offline), first = classes[0]
   const teachers = s.users.filter((u) => u.role === 'teacher' && u.status === 'active' && published.some((c) => c.teacher === u.id)).slice(0, 5)
   const tq = SAMPLE_Q
   const going = user?.role === 'student' ? Object.keys(s.learn[user.id] ?? {}).filter((id) => course(id) && pct(id) < 100) : []
@@ -139,6 +139,7 @@ export function HomePage() {
       <section className="band"><div className="wrap">
         <Head title="Live this week" text="Join at the start time, ask questions in the chat and raise your hand."><Btn kind="line" to="/live">Full timetable</Btn></Head>
         <div className="grid wide reveal">{classes.slice(0, 3).map((l) => <LiveCard key={l.id} l={l} />)}</div>
+        {inPerson.length > 0 && <div style={{ marginTop: 56 }}><Head title="Offline classes" text="Meet your teacher in person."><Btn kind="line" to="/offline">All offline classes</Btn></Head><div className="grid wide">{inPerson.slice(0, 3).map((l) => <LiveCard key={l.id} l={l} />)}</div></div>}
       </div></section>
 
       {tq && <section className="wrap"><div className="try">

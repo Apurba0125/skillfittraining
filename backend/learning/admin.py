@@ -536,9 +536,10 @@ class ReviewAdmin(admin.ModelAdmin):
 
 @admin.register(LiveClass)
 class LiveClassAdmin(admin.ModelAdmin):
-    list_display = ['title', 'course', 'teacher', 'starts_at', 'minutes', 'open_to_all', 'cancelled']
-    list_filter = ['cancelled', 'open_to_all', 'course__department', 'course']
-    search_fields = ['title', 'course__title']
+    list_display = ['title', 'offline', 'course', 'teacher', 'starts_at', 'minutes', 'city', 'open_to_all', 'cancelled']
+    list_filter = ['offline', 'cancelled', 'open_to_all', 'course__department', 'course']
+    search_fields = ['title', 'course__title', 'city', 'venue']
+    fields = ['course', 'title', 'starts_at', 'minutes', 'offline', 'link', 'city', 'venue', 'open_to_all', 'cancelled']
     autocomplete_fields = ['course']
     date_hierarchy = 'starts_at'
     actions = ['cancel']
