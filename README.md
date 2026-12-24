@@ -10,7 +10,7 @@ An e-learning platform where students register with their email and mobile numbe
 | Payments | HDFC Bank SmartGateway (a local test page stands in until keys are set) | `backend/learning/payments.py` |
 | Codes and emails | Fast2SMS and SMTP email (printed in the server window until keys are set) | `backend/learning/messaging.py` |
 
-The GitHub Pages address (https://apurba0125.github.io/skillfittraining/) can only host the website, not the Django server, so the full platform runs on your computer or on a server.
+The full platform needs the Django server and MySQL, so it runs on your computer or on a server.
 
 ## How a student joins
 
