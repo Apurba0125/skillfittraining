@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Award, BookOpen, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Pause, Play, PlayCircle, Search } from 'lucide-react'
-import { day, liveStatus, time, useStore } from '../store'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Award, CalendarDays, ClipboardCheck, PlayCircle } from 'lucide-react'
+import { liveStatus, time, useStore } from '../store'
 import { allLessons } from '../data/courses'
 import { BRAND } from '../data/seed'
 import { Accordion, Btn, Chips, Head } from '../components/ui'
-import { Cover, Desk, Motif } from '../components/Cover'
-import { CourseCard, dayName, LiveCard, Question } from '../components/bits'
-import { Portrait, Ring } from '../components/decor'
+import { Cover, Motif } from '../components/Cover'
+import { CourseCard, LiveCard, Question } from '../components/bits'
+import { Portrait } from '../components/decor'
 import { Plane } from '../components/Plane'
+import { HeroSlider } from '../components/HeroSlider'
 import { Continue } from './public'
 
 const FAQ = [
@@ -26,77 +27,6 @@ const TOUR = [
   { id: 'certificate', icon: Award, name: 'Earn the certificate', text: 'Finish every lesson to receive a certificate with an ID that anyone can check.', alt: 'A certificate of completion' },
 ]
 
-// The hero slides: one for each part of learning here. The search and the numbers stay in place.
-const SLIDES = [
-  { id: 'courses', icon: BookOpen, kicker: 'Courses', title: 'Good teachers, at your own pace', lead: 'Courses, live classes and weekly tests for school, entrance exams, university and work. Pay once, keep the course and start learning.', to: '/courses', cta: 'Browse courses' },
-  { id: 'live', icon: CalendarDays, kicker: 'Live classes', title: 'Ask your teacher, live', lead: 'Join scheduled classes with the teacher of your course, add them to your timetable and ask questions as you go.', to: '/live', cta: 'See this week’s classes' },
-  { id: 'tests', icon: ClipboardCheck, kicker: 'Weekly tests', title: 'A test every week, marked at once', lead: 'Short timed tests set by your teacher. See your score straight away, with the reason each answer is right.', to: '/tests', cta: 'How weekly tests work' },
-  { id: 'certs', icon: Award, kicker: 'Certificates', title: 'Finish it, get certified', lead: 'Complete every lesson to receive a certificate with your name and an ID that anyone can verify online.', to: '/verify', cta: 'Verify a certificate' },
-]
-const SLIDE_MS = 7000
-const calm = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
-function HeroSlider({ facts, decks, first }) {
-  const go = useNavigate(), [q, setQ] = useState('')
-  const [n, setN] = useState(0), [playing, setPlaying] = useState(() => !calm()), [held, setHeld] = useState(false), [told, setTold] = useState(false)
-  const touch = useRef(null)
-  const moving = playing && !held
-  // Moves on by itself; stops while the pointer or keyboard is inside, and when the tab is hidden
-  useEffect(() => {
-    if (!moving) return
-    const t = setTimeout(() => setN((x) => (x + 1) % SLIDES.length), SLIDE_MS)
-    return () => clearTimeout(t)
-  }, [moving, n])
-  useEffect(() => { const f = () => setHeld(document.hidden); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
-  const show = (i) => { setN((i + SLIDES.length) % SLIDES.length); setTold(true) }
-  const sl = SLIDES[n]
-  return (
-    <section className={`hero slider ${moving ? 'moving' : ''}`} aria-roledescription="carousel" aria-label="What you can do here"
-      onPointerEnter={(e) => e.pointerType === 'mouse' && setHeld(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && setHeld(false)}
-      onFocus={() => setHeld(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHeld(false)}
-      onTouchStart={(e) => { touch.current = e.touches[0].clientX }} onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - (touch.current ?? 0); if (Math.abs(dx) > 50) show(n + (dx < 0 ? 1 : -1)); touch.current = null }}>
-      <div className="wrap">
-        <Plane />
-        <div className="stack l">
-          {/* Every slide's text sits in the same place, so the block is as tall as the longest and nothing below jumps */}
-          <div className="slide-stack" aria-live={told ? 'polite' : 'off'}>{SLIDES.map((x, i) => { const on = i === n, H = on ? 'h1' : 'p'; return (
-            <div key={x.id} className={`slide-copy ${on ? 'on' : ''}`} aria-roledescription="slide" aria-label={`${i + 1} of ${SLIDES.length}: ${x.kicker}`} aria-hidden={!on} inert={!on}>
-              <p className="kicker"><x.icon size={18} aria-hidden />{x.kicker}</p>
-              <H className="t">{x.title}</H>
-              <p className="lead">{x.lead} <Link to={x.to} className="more">{x.cta} <ArrowRight size={17} aria-hidden /></Link></p>
-            </div>) })}</div>
-          <form role="search" onSubmit={(e) => { e.preventDefault(); go(`/courses?q=${encodeURIComponent(q.trim())}`) }}>
-            <input id="hero-search" aria-label="What do you want to learn?" placeholder="Search for a subject" value={q} onChange={(e) => setQ(e.target.value)} /><Btn type="submit" icon={Search}>Search</Btn>
-          </form>
-          <ul className="facts">{facts.map(([v, t]) => <li key={t}><b>{v}</b> {t}</li>)}</ul>
-          <div className="slide-nav">
-            <button type="button" className="sbtn" aria-label="Previous slide" onClick={() => show(n - 1)}><ChevronLeft size={20} aria-hidden /></button>
-            <div className="dots" role="group" aria-label="Choose a slide">{SLIDES.map((x, i) => <button key={x.id} type="button" className={i === n ? 'on' : ''} aria-label={`${x.kicker}, slide ${i + 1}`} aria-current={i === n} onClick={() => show(i)}><i /></button>)}</div>
-            <button type="button" className="sbtn" aria-label="Next slide" onClick={() => show(n + 1)}><ChevronRight size={20} aria-hidden /></button>
-            <button type="button" className="sbtn" aria-label={playing ? 'Stop the slides' : 'Play the slides'} onClick={() => setPlaying(!playing)}>{playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}</button>
-          </div>
-        </div>
-        <div className="scene" key={sl.id}>
-          <Desk courses={decks[n]} />
-          <Floats id={sl.id} first={first} />
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// The small cards that float over the covers, different on each slide
-function Floats({ id, first }) {
-  const { s, course } = useStore()
-  const next = s.tests.filter((t) => t.published).sort((a, b) => new Date(a.opens) - new Date(b.opens))[0]
-  const liveCard = first && <Link to={`/live/${first.id}`} className="float one"><Portrait id={first.teacher} size={46} /><span><b>{first.title}</b>{liveStatus(first) === 'live' ? <span className="row tight"><span className="dot" />Live now</span> : `${dayName(first.start)}, ${time(first.start)}`}</span></Link>
-  if (id === 'live') return <>{liveCard}<div className="float two" aria-hidden><CalendarDays size={30} className="fico" /><span><b>Added to your timetable</b>Reminder 15 minutes before</span></div></>
-  if (id === 'tests') return <><div className="float one" aria-hidden><Ring value={83} size={58}>5/6</Ring><span><b>{next ? course(next.course)?.title ?? 'Weekly test' : 'Weekly test'}</b>Score 83%, answers explained</span></div>
-    {next && <div className="float two" aria-hidden><ClipboardCheck size={30} className="fico" /><span><b>Week {next.week}: {next.title}</b>Opens {day(next.opens)}</span></div>}</>
-  if (id === 'certs') return <><div className="float one" aria-hidden><Award size={34} className="fico gold" /><span><b>Certificate of completion</b>ID SFS649126, verified</span></div><div className="float two" aria-hidden><Ring value={100} size={58}>100%</Ring><span><b>Every lesson done</b>Certificate ready</span></div></>
-  return <>{liveCard}<div className="float two" aria-hidden><Ring value={83} size={58}>5/6</Ring><span><b>Class 10 maths</b>Test marked</span></div></>
-}
-
 export function HomePage() {
   const { published, live, user, s, pct, course, depts } = useStore()
   const [cat, setCat] = useState('all'), [ans, setAns] = useState(null), [tour, setTour] = useState(TOUR[0])
@@ -106,14 +36,13 @@ export function HomePage() {
   const tq = SAMPLE_Q
   const going = user?.role === 'student' ? Object.keys(s.learn[user.id] ?? {}).filter((id) => course(id) && pct(id) < 100) : []
   const pick = (ids) => ids.map(course).filter(Boolean)
-  // A different stack of covers for each slide: the most popular courses first, then others
+  // The covers on the first slide: these three when they are published, otherwise the most popular
   const popular = [...published].sort((a, b) => b.learners - a.learners)
-  const fixed = pick(['mechanics-jee', 'data-structures', 'maths-class-10'])
-  const decks = SLIDES.map((_, i) => { const d = i === 0 && fixed.length === 3 ? fixed : [0, 1, 2].map((k) => popular[(i * 3 + k) % Math.max(1, popular.length)]).filter(Boolean); return [...new Set(d)] })
+  const fixed = pick(['mechanics-jee', 'data-structures', 'maths-class-10']), covers = fixed.length === 3 ? fixed : popular.slice(0, 3)
   const facts = [[published.length, 'courses'], [published.reduce((a, c) => a + allLessons(c).length, 0), 'lessons'], [classes.length, 'live classes'], [s.tests.filter((t) => t.published).length, 'weekly tests']]
   return (
     <>
-      <HeroSlider facts={facts} first={first} decks={decks} />
+      <HeroSlider facts={facts} first={first} courses={covers} />
 
       <section className="wrap"><nav className="subjects" aria-label="Departments">{depts.map((c) => {
         const n = published.filter((x) => x.cat === c.id).length

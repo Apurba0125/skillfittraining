@@ -591,44 +591,95 @@ input[type="color"] { padding: 4px; min-height: 46px; width: 100%; cursor: point
 .course:hover .cover.pic > img { transform: scale(1.04); }
 
 /* Home hero slider */
-.hero.slider .stack.l { gap: 26px; }
+.hero.slider { background: var(--night); }
+.hero.slider .stack.l { gap: 26px; position: relative; }
+/* Light behind the picture: one colour for each slide, one melts into the next */
+.aura, .aura i, .dust { position: absolute; inset: 0; pointer-events: none; }
+.aura i { opacity: 0; transition: opacity 1.6s ease; background: radial-gradient(52% 85% at 80% 38%, var(--a), transparent 72%), radial-gradient(34% 60% at 4% 104%, color-mix(in srgb, var(--a) 55%, transparent), transparent 75%); }
+.aura .on { opacity: 1; }
+.aura .courses { --a: var(--glow); } .aura .live { --a: #2f6474; } .aura .tests { --a: #65474c; } .aura .certs { --a: #665937; }
+.dust { overflow: hidden; mask-image: linear-gradient(90deg, rgb(0 0 0 / .35), #000 60%); }
+.dust i { position: absolute; bottom: -10px; border-radius: 50%; background: #e2cd9f; box-shadow: 0 0 10px 2px rgb(226 205 159 / .45); opacity: 0; animation: dust 20s linear infinite; }
+@keyframes dust { 12% { opacity: .75; } 70% { opacity: .4; } to { opacity: 0; transform: translate(46px, -820px); } }
+
+/* The words: the title rises word by word, the rest follows; the old slide lifts away first */
 .slide-stack { display: grid; }
 .slide-copy { grid-area: 1 / 1; display: grid; gap: 18px; align-content: start; visibility: hidden; }
 .slide-copy.on { visibility: visible; }
-.slide-copy.on > * { animation: rise .7s var(--ease) backwards; }
-.slide-copy.on > .t { animation-delay: .07s; }
-.slide-copy.on > .lead { animation-delay: .16s; }
+.slide-copy.off { animation: leave .38s ease-in; }
+.slide-copy.on > :is(.kicker, .lead) { animation: rise .8s var(--ease) .3s backwards; }
+.slide-copy.on > .lead { animation-delay: .72s; }
 .hero .slide-copy .t { margin: 0; color: #fff; font-family: var(--display); font-size: clamp(42px, 5.5vw, 76px); line-height: .98; font-weight: 440; letter-spacing: -.032em; text-wrap: balance; font-optical-sizing: auto; font-variant-numeric: lining-nums; }
-.hero .kicker { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 6px 14px 6px 11px; border-radius: 99px; background: rgb(255 255 255 / .09); border: 1px solid rgb(255 255 255 / .16); color: var(--gold, #bca377); font-size: 14px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.slide-copy .w { display: inline-block; overflow: clip; padding: .16em .1em .24em .06em; margin: -.16em -.1em -.24em -.06em; vertical-align: top; }
+.slide-copy .w > span { display: inline-block; }
+.slide-copy .w.gold { color: #dfca9f; font-style: italic; font-weight: 400; letter-spacing: -.025em; }
+.slide-copy.on .w > span { animation: word .95s cubic-bezier(.2, .85, .25, 1) calc(.32s + var(--i) * .075s) backwards; }
+@keyframes word { from { transform: translateY(160%) rotate(5deg); } }
+@keyframes leave { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: visible; transform: translateY(-16px); } }
+.hero .kicker { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 6px 14px 6px 11px; border-radius: 99px; background: rgb(255 255 255 / .07); border: 1px solid rgb(223 202 159 / .34); color: #dfca9f; font-size: 14px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
 .hero .more { display: inline-flex; align-items: center; gap: 4px; color: #fff; font-weight: 600; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .35); text-underline-offset: 4px; white-space: nowrap; }
 .hero .more:hover { text-decoration-color: currentColor; }
 .hero .more svg { transition: translate .3s var(--ease); } .hero .more:hover svg { translate: 4px 0; }
+
 .slide-nav { display: flex; align-items: center; gap: 10px; }
-.slide-nav .sbtn { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .22); background: rgb(255 255 255 / .06); color: #fff; transition: background .25s, border-color .25s; }
-.slide-nav .sbtn:hover { background: rgb(255 255 255 / .16); border-color: rgb(255 255 255 / .45); }
+.slide-nav .sbtn { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .22); background: rgb(255 255 255 / .06); color: #fff; transition: background .3s, border-color .3s, color .3s, transform .3s var(--ease); }
+.slide-nav .sbtn:hover { background: #dfca9f; border-color: #dfca9f; color: var(--ink); }
+.slide-nav .sbtn:active { transform: scale(.92); }
 .slide-nav .dots { display: flex; gap: 2px; }
-.slide-nav .dots button { width: 44px; height: 40px; padding: 0 5px; background: none; border: 0; display: grid; align-items: center; }
-.slide-nav .dots i { display: block; height: 5px; border-radius: 5px; background: rgb(255 255 255 / .22); overflow: hidden; position: relative; transition: background .3s; }
-.slide-nav .dots button:hover i { background: rgb(255 255 255 / .4); }
-.slide-nav .dots .on i::after { content: ''; position: absolute; inset: 0; background: var(--gold, #bca377); border-radius: inherit; }
+.slide-nav .dots button { width: 34px; height: 40px; padding: 0 5px; background: none; border: 0; display: grid; align-items: center; transition: width .6s var(--ease); }
+.slide-nav .dots .on { width: 76px; }
+.slide-nav .dots i { display: block; height: 4px; border-radius: 4px; background: rgb(255 255 255 / .24); overflow: hidden; position: relative; transition: background .3s; }
+.slide-nav .dots button:hover i { background: rgb(255 255 255 / .45); }
+.slide-nav .dots .on i::after { content: ''; position: absolute; inset: 0; background: #dfca9f; border-radius: inherit; }
 .hero.slider.moving .dots .on i::after { transform-origin: left; animation: fill 7s linear both; }
 @keyframes fill { from { transform: scaleX(0); } }
 .slide-nav :is(button):focus-visible { outline: 3px solid var(--gold, #bca377); outline-offset: 2px; }
 
-/* The covers are dealt in one after another, then drift gently; the cards pop in, then keep floating */
+/* The picture: the old one sinks back while the new one is dealt in. Layers lean towards the pointer by different amounts */
+.scenes { position: relative; display: grid; }
+.scenes > .scene { grid-area: 1 / 1; translate: calc(var(--mx, 0) * 9px) calc(var(--my, 0) * 7px); transition: translate 1s var(--ease); }
+.scene.out { opacity: 0; animation: sink .4s ease-in; }
+@keyframes sink { from { opacity: 1; } to { opacity: 0; transform: translate(-56px, 12px) scale(.93); } }
+.orbit { position: absolute; left: 50%; top: 50%; width: 112%; height: auto; margin: -56% 0 0 -56%; fill: none; stroke: rgb(255 255 255 / .13); stroke-width: 1.4; overflow: visible; pointer-events: none; translate: calc(var(--mx, 0) * -14px) calc(var(--my, 0) * -10px); transition: translate 1.2s var(--ease); }
+.orbit .turn { transform-origin: 300px 300px; animation: spin 60s linear infinite; } .orbit .back { animation: spin 44s linear infinite reverse; }
+.orbit .bead { fill: #dfca9f; stroke: rgb(223 202 159 / .25); stroke-width: 9; } .orbit .bead.s { fill: #9dbab2; stroke: rgb(157 186 178 / .22); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.floats { position: absolute; inset: 0; z-index: 6; pointer-events: none; translate: calc(var(--mx, 0) * 13px) calc(var(--my, 0) * 10px); transition: translate .8s var(--ease); }
+.floats > * { pointer-events: auto; }
 .hero.slider .desk { animation: drift 9s ease-in-out infinite alternate; }
-.hero.slider .desk .cover { animation: deal .95s var(--ease) backwards; }
-.hero.slider .desk .cover:nth-child(2) { animation-delay: .1s; }
-.hero.slider .desk .cover:nth-child(3) { animation-delay: .2s; }
-.hero.slider .desk .pen { animation: roll 1.1s var(--ease) .25s backwards; }
-.hero.slider .float { animation: pop .7s var(--ease) .35s backwards, bob 7s ease-in-out 1.05s infinite alternate; }
-.hero.slider .float.two { animation-delay: .5s, -2s; }
+.hero.slider .desk .cover { animation: deal 1.05s var(--ease) .34s backwards; }
+.hero.slider .desk .cover:nth-child(2) { animation-delay: .46s; }
+.hero.slider .desk .cover:nth-child(3) { animation-delay: .58s; }
+.hero.slider .desk .pen { animation: roll 1.1s var(--ease) .6s backwards; }
+.hero.slider .float { animation: pop .8s var(--ease) .9s backwards, bob 7s ease-in-out 1.7s infinite alternate; }
+.hero.slider .float.two { animation-delay: 1.15s, -2s; }
 .float .fico { flex: none; color: var(--brand); } .float .fico.gold { color: #96793f; }
 @keyframes deal { from { opacity: 0; transform: translate(90px, 30px) rotate(10deg) scale(.94); } }
 @keyframes roll { from { opacity: 0; transform: translateX(80px) rotate(8deg); } }
 @keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.9); } }
 @keyframes drift { to { translate: 0 -10px; } }
-@media (max-width: 560px) { .slide-nav .dots button { width: 36px; } }
+
+/* The drawings: lines draw themselves, the seal is stamped, light runs over the certificate. --at is when each part starts */
+.desk .art { position: absolute; left: 4%; top: 8px; width: 92%; height: auto; overflow: visible; rotate: -3deg; font-family: var(--font); filter: drop-shadow(0 34px 34px rgb(12 24 30 / .5)); animation: deal 1.05s var(--ease) .34s backwards; }
+.desk .art.tall { left: 17%; top: -18px; width: 73%; rotate: 3deg; }
+.scene.certs .art { rotate: 3deg; }
+.art .ink { stroke-dasharray: 1 1; animation: ink .7s ease-in-out var(--at, 0s) backwards; } .art .ink.slow { animation-duration: 1.7s; }
+.art .show { animation: show .5s ease var(--at, 0s) backwards; }
+.art :is(.spot, .hand) { transform-box: fill-box; transform-origin: center; animation: grow .45s cubic-bezier(.3, 1.6, .5, 1) var(--at, 0s) backwards; }
+.art .stamp { transform-box: fill-box; transform-origin: center; animation: stamp .55s cubic-bezier(.3, 1.3, .5, 1) var(--at, 0s) backwards; }
+.art .blink { animation: live-dot 1.6s ease-in-out infinite; }
+.art .glint { animation: glint 6s ease-in-out 2.6s infinite; }
+@keyframes ink { from { stroke-dashoffset: 1; opacity: 0; } 6% { opacity: 1; } }
+@keyframes show { from { opacity: 0; } }
+@keyframes grow { from { transform: scale(0); } }
+@keyframes stamp { from { opacity: 0; transform: scale(1.9) rotate(-24deg); } }
+@keyframes live-dot { 50% { opacity: .25; } }
+@keyframes glint { 0% { translate: 0; } 34%, to { translate: 860px; } }
+.scene.live .float.one { left: -7%; top: -26px; } .scene.live .float.two { top: auto; bottom: -26px; right: auto; left: -4%; }
+.scene.tests .float.one { left: -7%; top: auto; bottom: -30px; max-width: none; } .scene.tests .float.two { top: 96px; right: -7%; max-width: 230px; }
+.scene.certs .float.one { left: -7%; top: -22px; } .scene.certs .float.two { top: auto; bottom: -26px; right: auto; left: -4%; }
+@media (max-width: 900px) { .hero.slider .scene .float.one { left: 0; } .hero.slider .scene:not(.courses) .float.two { left: 0; right: auto; } .hero.slider .scene.tests .float.two { left: auto; right: 0; top: -8px; } .desk .art { left: 6%; width: 86%; } .desk .art.tall { left: 22%; width: 62%; } .hero.slider .float { padding-block: 9px; } }
+@media (max-width: 560px) { .slide-nav .dots button { width: 28px; } .slide-nav .dots .on { width: 58px; } .desk .art { left: 4%; width: 90%; top: 0; } .desk .art.tall { left: 21%; width: 58%; top: -30px; } .scene.certs .float.one { top: -22px; } .dust i:nth-child(2n) { display: none; } }
 
 /* Help chat */
 .chat-fab-wrap { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; align-items: center; gap: 12px; animation: pop .6s var(--ease) 1s backwards; }

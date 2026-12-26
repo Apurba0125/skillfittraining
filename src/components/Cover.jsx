@@ -19,15 +19,16 @@ export const MOTIFS = {
 }
 export const Motif = ({ name }) => <svg viewBox="0 0 126 112" aria-hidden>{MOTIFS[name] ?? MOTIFS.code}</svg>
 
-export const Cover = ({ course }) => (
+export const Cover = ({ course, plain }) => (
   <div className={`cover ${course.image?.url ? 'pic' : ''}`} style={{ '--c': course.color }} aria-hidden>
     {course.image?.url ? <img src={course.image.url} alt="" loading="lazy" /> : <Motif name={course.motif} />}
-    {!course.image?.url && <div className="tag"><b>{course.title || 'Course title'}</b><i /><i /></div>}
+    {!course.image?.url && !plain && <div className="tag"><b>{course.title || 'Course title'}</b><i /><i /></div>}
   </div>
 )
+export const Pen = () => <svg className="pen" viewBox="0 0 320 70"><g transform="rotate(-7 160 35)"><path d="M12 35 52 24v22Z" fill="#f3d9b1" /><path d="M12 35l13-3.6v7.2Z" fill="#1d2f38" /><rect x="52" y="24" width="214" height="22" fill="#bca377" /><rect x="52" y="24" width="214" height="7" fill="#d3bd93" /><rect x="52" y="39" width="214" height="7" fill="#9c8256" /><rect x="266" y="23" width="18" height="24" fill="#d5dddf" /><path d="M284 24h14a11 11 0 0 1 0 22h-14Z" fill="#b0524a" /></g></svg>
 export const Desk = ({ courses }) => (
   <div className="desk" aria-hidden>
     {courses.map((c) => <Cover key={c.id} course={c} />)}
-    <svg className="pen" viewBox="0 0 320 70"><g transform="rotate(-7 160 35)"><path d="M12 35 52 24v22Z" fill="#f3d9b1" /><path d="M12 35l13-3.6v7.2Z" fill="#1d2f38" /><rect x="52" y="24" width="214" height="22" fill="#bca377" /><rect x="52" y="24" width="214" height="7" fill="#d3bd93" /><rect x="52" y="39" width="214" height="7" fill="#9c8256" /><rect x="266" y="23" width="18" height="24" fill="#d5dddf" /><path d="M284 24h14a11 11 0 0 1 0 22h-14Z" fill="#b0524a" /></g></svg>
+    <Pen />
   </div>
 )
