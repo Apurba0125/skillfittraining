@@ -4,42 +4,42 @@
    "slug": "school",
    "name": "School",
    "description": "Class 6 to 10",
-   "color": "#f2a71b",
+   "color": "#c2a05a",
    "motif": "triangle"
   },
   {
    "slug": "exams",
    "name": "Entrance exams",
    "description": "JEE and NEET",
-   "color": "#8c2340",
+   "color": "#7d4047",
    "motif": "pulley"
   },
   {
    "slug": "university",
    "name": "University",
    "description": "B.Tech, BCA, B.Sc",
-   "color": "#17694d",
+   "color": "#4f7168",
    "motif": "tree"
   },
   {
    "slug": "programming",
    "name": "Programming",
    "description": "Python, web, apps",
-   "color": "#0f7c86",
+   "color": "#2f6673",
    "motif": "code"
   },
   {
    "slug": "data",
    "name": "Data and AI",
    "description": "Analysis to models",
-   "color": "#6a4bb0",
+   "color": "#5d5a7d",
    "motif": "bars"
   },
   {
    "slug": "career",
    "name": "Career skills",
    "description": "Work and interviews",
-   "color": "#e8613c",
+   "color": "#b06a4a",
    "motif": "speech"
   }
  ],
@@ -154,7 +154,7 @@
    "needs": [
     "Class 11 algebra and basic trigonometry"
    ],
-   "color": "#8c2340",
+   "color": "#7d4047",
    "motif": "pulley",
    "rating": 4.7,
    "ratings": 812,
@@ -250,7 +250,7 @@
    "needs": [
     "Class 10 science"
    ],
-   "color": "#e8613c",
+   "color": "#b06a4a",
    "motif": "cell",
    "rating": 4.6,
    "ratings": 640,
@@ -346,7 +346,7 @@
    "needs": [
     "Class 9 mathematics"
    ],
-   "color": "#f2a71b",
+   "color": "#c2a05a",
    "motif": "triangle",
    "rating": 4.8,
    "ratings": 1104,
@@ -442,7 +442,7 @@
    "needs": [
     "No prior study needed"
    ],
-   "color": "#3f8fd9",
+   "color": "#557f96",
    "motif": "flask",
    "rating": 4.5,
    "ratings": 388,
@@ -521,7 +521,7 @@
    "needs": [
     "A computer; no programming experience"
    ],
-   "color": "#0f7c86",
+   "color": "#2f6673",
    "motif": "code",
    "rating": 4.7,
    "ratings": 2210,
@@ -606,7 +606,7 @@
    "needs": [
     "HTML, CSS and basic JavaScript"
    ],
-   "color": "#3c4a5e",
+   "color": "#293f4b",
    "motif": "atom",
    "rating": 4.6,
    "ratings": 731,
@@ -703,7 +703,7 @@
    "needs": [
     "Basic programming"
    ],
-   "color": "#17694d",
+   "color": "#4f7168",
    "motif": "cylinder",
    "rating": 4.5,
    "ratings": 496,
@@ -801,7 +801,7 @@
     "One programming language",
     "Class 12 mathematics"
    ],
-   "color": "#b98350",
+   "color": "#a07a55",
    "motif": "tree",
    "rating": 4.8,
    "ratings": 1390,
@@ -898,7 +898,7 @@
    "needs": [
     "Basic Python"
    ],
-   "color": "#6a4bb0",
+   "color": "#5d5a7d",
    "motif": "bars",
    "rating": 4.4,
    "ratings": 422,
@@ -978,7 +978,7 @@
     "Python",
     "Linear algebra and probability"
    ],
-   "color": "#0f7c86",
+   "color": "#2f6673",
    "motif": "scatter",
    "rating": 4.7,
    "ratings": 905,
@@ -1074,7 +1074,7 @@
    "needs": [
     "Basic reading in English"
    ],
-   "color": "#e8613c",
+   "color": "#b06a4a",
    "motif": "speech",
    "rating": 4.3,
    "ratings": 517,
@@ -1152,7 +1152,7 @@
    "needs": [
     "No prior study needed"
    ],
-   "color": "#17694d",
+   "color": "#4f7168",
    "motif": "ledger",
    "rating": 4.5,
    "ratings": 275,
@@ -1224,7 +1224,7 @@
    "needs": [
     "C or Python programming"
    ],
-   "color": "#3c4a5e",
+   "color": "#293f4b",
    "motif": "code",
    "rating": 0,
    "ratings": 0,

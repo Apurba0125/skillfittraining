@@ -1,16 +1,16 @@
 // Sample catalogue. Lessons are written as "Title|minutes". Every course is free to join.
 
 export const CATEGORIES = [
-  { id: 'school', name: 'School', note: 'Class 6 to 10', color: '#f2a71b', motif: 'triangle' },
-  { id: 'exams', name: 'Entrance exams', note: 'JEE and NEET', color: '#8c2340', motif: 'pulley' },
-  { id: 'university', name: 'University', note: 'B.Tech, BCA, B.Sc', color: '#17694d', motif: 'tree' },
-  { id: 'programming', name: 'Programming', note: 'Python, web, apps', color: '#0f7c86', motif: 'code' },
-  { id: 'data', name: 'Data and AI', note: 'Analysis to models', color: '#6a4bb0', motif: 'bars' },
-  { id: 'career', name: 'Career skills', note: 'Work and interviews', color: '#e8613c', motif: 'speech' },
+  { id: 'school', name: 'School', note: 'Class 6 to 10', color: '#c2a05a', motif: 'triangle' },
+  { id: 'exams', name: 'Entrance exams', note: 'JEE and NEET', color: '#7d4047', motif: 'pulley' },
+  { id: 'university', name: 'University', note: 'B.Tech, BCA, B.Sc', color: '#4f7168', motif: 'tree' },
+  { id: 'programming', name: 'Programming', note: 'Python, web, apps', color: '#2f6673', motif: 'code' },
+  { id: 'data', name: 'Data and AI', note: 'Analysis to models', color: '#5d5a7d', motif: 'bars' },
+  { id: 'career', name: 'Career skills', note: 'Work and interviews', color: '#b06a4a', motif: 'speech' },
 ]
 export const LEVELS = ['Beginner', 'Intermediate', 'Advanced']
 export const LANGS = ['English', 'Hindi', 'Bengali']
-export const COVER_COLORS = ['#f2a71b', '#8c2340', '#17694d', '#0f7c86', '#6a4bb0', '#e8613c', '#3f8fd9', '#b98350', '#3c4a5e']
+export const COVER_COLORS = ['#c2a05a', '#7d4047', '#4f7168', '#2f6673', '#5d5a7d', '#b06a4a', '#557f96', '#a07a55', '#293f4b']
 
 // Sample teacher's notes for a few lessons
 const NOTES = {
@@ -36,7 +36,7 @@ const build = (c) => ({
 
 export const COURSES = [
   {
-    id: 'mechanics-jee', title: 'Mechanics for JEE', cat: 'exams', motif: 'pulley', color: '#8c2340', teacher: 't1',
+    id: 'mechanics-jee', title: 'Mechanics for JEE', cat: 'exams', motif: 'pulley', color: '#7d4047', teacher: 't1',
     level: 'Intermediate', lang: 'English', rating: 4.7, ratings: 812, learners: 5240, updated: '2026-11',
     blurb: 'Motion, forces, energy and rotation, taught through free-body diagrams and past-paper style problems.',
     outcomes: ['Draw a correct free-body diagram for any block, pulley or incline', 'Choose between force and energy methods quickly', 'Solve rotation problems using torque and angular momentum', 'Finish a 30-question mechanics paper on time'],
@@ -48,7 +48,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'cell-biology-neet', title: 'Cell Biology for NEET', cat: 'exams', motif: 'cell', color: '#e8613c', teacher: 't4',
+    id: 'cell-biology-neet', title: 'Cell Biology for NEET', cat: 'exams', motif: 'cell', color: '#b06a4a', teacher: 't4',
     level: 'Intermediate', lang: 'Hindi', rating: 4.6, ratings: 640, learners: 4380, updated: '2026-10',
     blurb: 'Cell structure, division and biomolecules with labelled diagrams you can redraw in the exam.',
     outcomes: ['Label and explain every organelle', 'Compare mitosis and meiosis stage by stage', 'Answer assertion-reason questions with confidence'],
@@ -60,7 +60,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'maths-class-10', title: 'Class 10 Mathematics', cat: 'school', motif: 'triangle', color: '#f2a71b', teacher: 't2',
+    id: 'maths-class-10', title: 'Class 10 Mathematics', cat: 'school', motif: 'triangle', color: '#c2a05a', teacher: 't2',
     level: 'Beginner', lang: 'Bengali', rating: 4.8, ratings: 1104, learners: 7610, updated: '2026-09',
     blurb: 'The full year, chapter by chapter, with worked examples and board-style practice after each one.',
     outcomes: ['Solve quadratic equations three ways', 'Use trigonometric ratios in height and distance problems', 'Write geometry proofs in clear steps'],
@@ -72,7 +72,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'science-class-9', title: 'Class 9 Science', cat: 'school', motif: 'flask', color: '#3f8fd9', teacher: 't4',
+    id: 'science-class-9', title: 'Class 9 Science', cat: 'school', motif: 'flask', color: '#557f96', teacher: 't4',
     level: 'Beginner', lang: 'English', rating: 4.5, ratings: 388, learners: 2950, updated: '2026-08',
     blurb: 'Matter, motion and living things, built around experiments you can do at home.',
     outcomes: ['Explain changes of state using particles', 'Read distance-time graphs', 'Describe plant and animal tissues'],
@@ -84,7 +84,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'python-first-steps', title: 'Python: First Steps', cat: 'programming', motif: 'code', color: '#0f7c86', teacher: 't3',
+    id: 'python-first-steps', title: 'Python: First Steps', cat: 'programming', motif: 'code', color: '#2f6673', teacher: 't3',
     level: 'Beginner', lang: 'English', rating: 4.7, ratings: 2210, learners: 15800, updated: '2026-11',
     blurb: 'Write your first programs, from variables to functions, with a small project at the end.',
     outcomes: ['Write and run Python programs', 'Use lists, dictionaries and loops', 'Split a problem into functions', 'Build a marks calculator'],
@@ -96,7 +96,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'react-interfaces', title: 'Building Interfaces with React', cat: 'programming', motif: 'atom', color: '#3c4a5e', teacher: 't3',
+    id: 'react-interfaces', title: 'Building Interfaces with React', cat: 'programming', motif: 'atom', color: '#293f4b', teacher: 't3',
     level: 'Intermediate', lang: 'English', rating: 4.6, ratings: 731, learners: 4120, updated: '2026-12',
     blurb: 'Components, state and routing, finishing with a multi-page app you can deploy.',
     outcomes: ['Break a design into components', 'Manage state without confusion', 'Add routing and forms', 'Deploy a finished app'],
@@ -108,7 +108,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'database-systems', title: 'Database Management Systems', cat: 'university', motif: 'cylinder', color: '#17694d', teacher: 't1',
+    id: 'database-systems', title: 'Database Management Systems', cat: 'university', motif: 'cylinder', color: '#4f7168', teacher: 't1',
     level: 'Intermediate', lang: 'English', rating: 4.5, ratings: 496, learners: 3370, updated: '2026-10',
     blurb: 'ER models, SQL, normal forms and transactions, matched to a semester syllabus.',
     outcomes: ['Design a schema from a written requirement', 'Write joins and grouped queries', 'Normalise a table to BCNF', 'Explain isolation levels'],
@@ -120,7 +120,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'data-structures', title: 'Data Structures and Algorithms', cat: 'university', motif: 'tree', color: '#b98350', teacher: 't5',
+    id: 'data-structures', title: 'Data Structures and Algorithms', cat: 'university', motif: 'tree', color: '#a07a55', teacher: 't5',
     level: 'Advanced', lang: 'English', rating: 4.8, ratings: 1390, learners: 8920, updated: '2026-11',
     blurb: 'Arrays to graphs, with the reasoning behind every running time and plenty of traced examples.',
     outcomes: ['Pick the right structure for a problem', 'Prove a running time', 'Trace tree and graph algorithms by hand', 'Use dynamic programming'],
@@ -132,7 +132,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'data-analysis', title: 'Data Analysis with Python and SQL', cat: 'data', motif: 'bars', color: '#6a4bb0', teacher: 't5',
+    id: 'data-analysis', title: 'Data Analysis with Python and SQL', cat: 'data', motif: 'bars', color: '#5d5a7d', teacher: 't5',
     level: 'Beginner', lang: 'English', rating: 4.4, ratings: 422, learners: 2760, updated: '2026-09',
     blurb: 'Clean a messy file, ask it questions and present the answer as a chart people understand.',
     outcomes: ['Clean data with pandas', 'Query tables with SQL', 'Choose the right chart', 'Write a one-page finding'],
@@ -144,7 +144,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'machine-learning', title: 'Machine Learning Foundations', cat: 'data', motif: 'scatter', color: '#0f7c86', teacher: 't5',
+    id: 'machine-learning', title: 'Machine Learning Foundations', cat: 'data', motif: 'scatter', color: '#2f6673', teacher: 't5',
     level: 'Advanced', lang: 'English', rating: 4.7, ratings: 905, learners: 5060, updated: '2026-12',
     blurb: 'Regression, trees and neural networks, with the mathematics shown and every model tested honestly.',
     outcomes: ['Train and evaluate models', 'Spot overfitting', 'Explain gradient descent', 'Compare models fairly'],
@@ -156,7 +156,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'interview-english', title: 'Spoken English for Interviews', cat: 'career', motif: 'speech', color: '#e8613c', teacher: 't2',
+    id: 'interview-english', title: 'Spoken English for Interviews', cat: 'career', motif: 'speech', color: '#b06a4a', teacher: 't2',
     level: 'Beginner', lang: 'Bengali', rating: 4.3, ratings: 517, learners: 3980, updated: '2026-07',
     blurb: 'Practise the answers interviewers ask for, with speaking drills after every lesson.',
     outcomes: ['Introduce yourself in one minute', 'Describe a project clearly', 'Handle questions you did not expect'],
@@ -168,7 +168,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'financial-accounting', title: 'Financial Accounting Basics', cat: 'career', motif: 'ledger', color: '#17694d', teacher: 't2',
+    id: 'financial-accounting', title: 'Financial Accounting Basics', cat: 'career', motif: 'ledger', color: '#4f7168', teacher: 't2',
     level: 'Beginner', lang: 'Hindi', rating: 4.5, ratings: 275, learners: 1840, updated: '2026-08',
     blurb: 'Journal, ledger and final accounts for commerce students and small business owners.',
     outcomes: ['Record any transaction in the journal', 'Prepare a trial balance', 'Read a balance sheet'],
@@ -179,7 +179,7 @@ export const COURSES = [
     ],
   },
   {
-    id: 'operating-systems', title: 'Operating Systems', cat: 'university', motif: 'code', color: '#3c4a5e', teacher: 't1', status: 'review',
+    id: 'operating-systems', title: 'Operating Systems', cat: 'university', motif: 'code', color: '#293f4b', teacher: 't1', status: 'review',
     level: 'Intermediate', lang: 'English', rating: 0, ratings: 0, learners: 0, updated: '2026-12',
     blurb: 'Processes, scheduling, memory and file systems, with small programs that show each idea.',
     outcomes: ['Compare scheduling methods', 'Explain paging', 'Find and avoid a deadlock'],

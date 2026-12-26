@@ -76,7 +76,7 @@ export function AdminHome() {
 
 /* ---------------- Departments ---------------- */
 function DeptForm({ d, onClose }) {
-  const { act } = useStore(), { v, f, err, busy, run } = useEdit({ name: d.name ?? '', note: d.note ?? '', color: d.color ?? '#3f8fd9', motif: d.motif ?? 'code' })
+  const { act } = useStore(), { v, f, err, busy, run } = useEdit({ name: d.name ?? '', note: d.note ?? '', color: d.color ?? '#557f96', motif: d.motif ?? 'code' })
   const save = async (e) => { e.preventDefault(); const r = await run(() => (d.id ? act.saveDept(d.id, v) : act.addDept(v))); if (!r.error) { act.toast(d.id ? 'Department saved' : 'Department added'); onClose() } }
   return <form className="stack" onSubmit={save} noValidate>
     <Field label="Name" error={err.name}><input maxLength={80} {...f('name')} /></Field>

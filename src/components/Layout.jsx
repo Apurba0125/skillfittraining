@@ -56,7 +56,7 @@ function Header() {
         <nav className="nav" aria-label="Main">
           <Pop className="left big" trigger={(p) => <button type="button" {...p}>Courses <ChevronDown size={17} aria-hidden /></button>}>
             {depts.map((c) => <Link key={c.id} to={`/courses?cat=${c.id}`}><span className="swatch" style={{ background: c.color }} /><span>{c.name}<span className="small mute">{c.note}</span></span></Link>)}
-            <Link to="/courses" style={{ gridColumn: '1/-1', color: 'var(--blue)', fontWeight: 600 }}>See all courses</Link>
+            <Link to="/courses" style={{ gridColumn: '1/-1', color: 'var(--brand)', fontWeight: 600 }}>See all courses</Link>
           </Pop>
           {MAIN.map(([to, name]) => <NavLink key={to} to={to}>{name}</NavLink>)}
         </nav>
@@ -67,7 +67,7 @@ function Header() {
             <Pop className="note" trigger={(p) => <IconBtn label="Notifications" icon={Bell} count={unread} {...p} />}>
               {inbox.length === 0 && <p style={{ padding: 14 }}>No notifications yet.</p>}
               {inbox.slice(0, 5).map((n) => { const In = n.link.startsWith('/manage') ? 'a' : Link, at = In === 'a' ? { href: n.link } : { to: n.link }; return <In key={n.id} {...at} onClick={() => act.readInbox(n.id)} style={{ alignItems: 'flex-start' }}>{!n.read && <span className="dot" style={{ marginTop: 8, animation: 'none', flex: 'none' }} />}<span>{n.text}<span className="small mute">{day(n.at)}</span></span></In> })}
-              <Link to="/notifications" style={{ color: 'var(--blue)', fontWeight: 600 }}>See all notifications</Link>
+              <Link to="/notifications" style={{ color: 'var(--brand)', fontWeight: 600 }}>See all notifications</Link>
             </Pop>
             <Pop trigger={(p) => <button type="button" className="icon-btn" aria-label="Your account" {...p}><Avatar name={user.name} photo={user.photo} /></button>}>
               <p style={{ padding: '8px 12px 12px' }}><span className="strong">{user.name}</span><span className="small mute" style={{ display: 'block' }}>{user.email}</span></p>

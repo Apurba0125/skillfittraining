@@ -1,7 +1,7 @@
 /* The certificate: one drawing of an A4 landscape page at 300 dots per inch, and the same picture saved as PNG, PDF or
    Word. Everything happens in the student's browser. Measurements in the drawing are millimetres. */
 export const A4 = { w: 297, h: 210, px: 3508, py: 2480 }
-const NAVY = '#16205c', INK = '#1d2340', SOFT = '#5b6080', GOLD = '#b58f4c', PAPER = '#fffdf8'
+const NAVY = '#293f4b', INK = '#1d2f38', SOFT = '#5a6a71', GOLD = '#b0935f', PAPER = '#fffdf8'
 const SERIF = '"Newsreader Variable", Georgia, serif', SANS = '"Anek Latin Variable", "Segoe UI", Arial, sans-serif'
 
 // The book from the logo, on a 440 × 408 grid (see components/BrandMark.jsx)

@@ -5,8 +5,8 @@ import { Plane } from './Plane'
 /* A teacher's own photo, or a drawn portrait when they have none. The drawn look is picked from the person's id, so it never changes. */
 const SKIN = ['#e9b48c', '#c98d63', '#f0c5a0', '#b67a52', '#dca57b']
 const HAIR = ['#2a1d1b', '#1c1a26', '#3b2620', '#241a2e', '#4a3027']
-const WEAR = ['#2b3fd0', '#8c2340', '#0f7c86', '#e8613c', '#6a4bb0']
-const BACK = ['#f7d58a', '#c5d2ff', '#ffc9bb', '#bfe3dc', '#e3d3fa']
+const WEAR = ['#2c5d6e', '#7d4047', '#4f7168', '#b06a4a', '#5d5a7d']
+const BACK = ['#e6d6b0', '#c6d6da', '#e6cdbf', '#cbdad4', '#d8d5df']
 const BEHIND = {
   1: <path d="M33 92C26 52 34 17 60 17s34 35 27 75Z" />,
   3: <path d="M36 74C28 44 36 18 60 18s32 26 24 56Z" />,
@@ -36,7 +36,7 @@ export function Portrait({ id = 'x', size = 56, tall }) {
       <circle cx="52" cy="52" r="1.900" fill="#2a1712" /><circle cx="68" cy="52" r="1.900" fill="#2a1712" /><circle cx="48.500" cy="59.500" r="3.200" fill="#ef6a55" opacity=".24" /><circle cx="71.500" cy="59.500" r="3.200" fill="#ef6a55" opacity=".24" />
       <path d="M47 83 60 97l13-14 5 4-13 17h-10L42 87Z" fill="#fff" opacity=".92" />
       <g fill={hair}>{FRONT[i]}</g>
-      {i % 2 === 0 && <g fill="none" stroke="#12163a" strokeWidth="1.7"><circle cx="52" cy="52" r="5.5" /><circle cx="68" cy="52" r="5.5" /><path d="M57.5 52h5" /></g>}
+      {i % 2 === 0 && <g fill="none" stroke="#1d2f38" strokeWidth="1.7"><circle cx="52" cy="52" r="5.5" /><circle cx="68" cy="52" r="5.5" /><path d="M57.5 52h5" /></g>}
     </svg>
   )
 }
@@ -52,7 +52,7 @@ export function Ring({ value, size = 104, label = 'Progress', children }) {
 }
 
 /* The coloured heading at the top of public pages. */
-export const PageHead = ({ title, text, color = '#2b3fd0', motifs = [], children }) => (
+export const PageHead = ({ title, text, color = '#2c5d6e', motifs = [], children }) => (
   <section className="phead" style={{ '--c': color }}><div className="wrap">
     <div className="stack"><h1>{title}</h1>{text && <p className="lead">{text}</p>}{children}</div>
     <div className="art" aria-hidden>{motifs.map((m) => <span key={m}><Motif name={m} /></span>)}</div>

@@ -75,7 +75,7 @@ function LessonNotes({ l, teacher }) {
 
 export function DoubtList({ items, showCourse }) {
   const { course, person } = useStore()
-  return <div className="stack">{items.map((d) => { const c = course(d.course); return <article key={d.id} className="card stack"><div className="row between"><span className="mute small">{showCourse && `${c?.title}, `}{allLessons(c).find((l) => l.id === d.lesson)?.title}, {day(d.at)}</span>{d.answer ? <Badge tone="ok">Answered</Badge> : <Badge tone="gold">Waiting</Badge>}</div><p className="strong">{d.text}</p>{d.answer && <div className="stack s" style={{ background: 'var(--blue-wash)', borderRadius: 12, padding: '14px 18px' }}><span className="small">{person(c.teacher)?.name}</span><p style={{ color: 'var(--ink)' }}>{d.answer}</p></div>}</article> })}</div>
+  return <div className="stack">{items.map((d) => { const c = course(d.course); return <article key={d.id} className="card stack"><div className="row between"><span className="mute small">{showCourse && `${c?.title}, `}{allLessons(c).find((l) => l.id === d.lesson)?.title}, {day(d.at)}</span>{d.answer ? <Badge tone="ok">Answered</Badge> : <Badge tone="gold">Waiting</Badge>}</div><p className="strong">{d.text}</p>{d.answer && <div className="stack s" style={{ background: 'var(--brand-wash)', borderRadius: 12, padding: '14px 18px' }}><span className="small">{person(c.teacher)?.name}</span><p style={{ color: 'var(--ink)' }}>{d.answer}</p></div>}</article> })}</div>
 }
 
 export function LiveRoom() {

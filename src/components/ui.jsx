@@ -58,7 +58,7 @@ export const Avatar = ({ name = '?', photo, big }) => photo ? <img className={`a
 
 export const Empty = ({ title, text, level: H = 'h3', children }) => (
   <div className="empty">
-    <span className="fig"><Plane light /><svg className="pic" viewBox="0 0 92 72" aria-hidden><path d="M46 14C36 6 20 5 6 8v52c14-3 30-2 40 6 10-8 26-9 40-6V8C72 5 56 6 46 14Z" fill="#fff" stroke="#c9cff3" strokeWidth="2" /><path d="M46 14v52" stroke="#c9cff3" strokeWidth="2" /><path d="M15 22c8-1 15 0 22 3M15 33c8-1 15 0 22 3M15 44c8-1 15 0 22 3" stroke="#dfe3fb" strokeWidth="2.5" fill="none" strokeLinecap="round" /><path d="M62 4v26l6-5 6 5V5Z" fill="#dc3552" /></svg></span>
+    <span className="fig"><Plane light /><svg className="pic" viewBox="0 0 92 72" aria-hidden><path d="M46 14C36 6 20 5 6 8v52c14-3 30-2 40 6 10-8 26-9 40-6V8C72 5 56 6 46 14Z" fill="#fff" stroke="#c5d2d2" strokeWidth="2" /><path d="M46 14v52" stroke="#c5d2d2" strokeWidth="2" /><path d="M15 22c8-1 15 0 22 3M15 33c8-1 15 0 22 3M15 44c8-1 15 0 22 3" stroke="#dce7e7" strokeWidth="2.5" fill="none" strokeLinecap="round" /><path d="M62 4v26l6-5 6 5V5Z" fill="#b0524a" /></svg></span>
     <H>{title}</H>{text && <p>{text}</p>}{children}
   </div>
 )

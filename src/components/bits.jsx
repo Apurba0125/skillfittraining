@@ -55,7 +55,7 @@ export function LiveCard({ l }) {
   const { course, person } = useStore()
   const c = course(l.course), d = new Date(l.start)
   return (
-    <article className="ticket" style={{ '--c': `color-mix(in oklab, ${c?.color ?? '#2b3fd0'} 62%, #12163a)` }}>
+    <article className="ticket" style={{ '--c': `color-mix(in oklab, ${c?.color ?? '#2c5d6e'} 62%, #1d2f38)` }}>
       <div className="date"><span>{d.toLocaleDateString('en-IN', { weekday: 'short' })}</span><b>{d.getDate()}</b><span>{d.toLocaleDateString('en-IN', { month: 'short' })}</span></div>
       <div className="in">
         <div className="stack s"><div className="row tight"><span className="strong">{time(l.start)}</span><span className="mute small">{hours(l.min)}</span><LiveTags l={l} /></div><h3>{l.title}</h3><p className="small"><Link to={`/courses/${c?.id}`}>{c?.title}</Link></p>{l.offline && <div className="small"><Place l={l} /></div>}</div>
