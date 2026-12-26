@@ -1,6 +1,7 @@
 """Log in with an email address, a mobile number or a user ID (such as SFS123456)."""
 import re
 
+from django.conf import settings
 from django.contrib.auth.backends import ModelBackend
 
 from .models import User, normalise_mobile
@@ -16,6 +17,8 @@ def find_user(login):
     login = (login or '').strip()
     if not login:
         return None
+    if login.lower() == 'admin' and settings.ADMIN_LOGIN_EMAIL:  # a short name for one administrator
+        return User.objects.filter(email=settings.ADMIN_LOGIN_EMAIL, role=User.Role.ADMIN).first()
     if '@' in login:
         return User.objects.filter(email=login.lower()).first()
     if login.upper().startswith('SF'):

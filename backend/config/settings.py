@@ -82,6 +82,8 @@ else:
 
 AUTH_USER_MODEL = 'learning.User'
 AUTHENTICATION_BACKENDS = ['learning.auth.LoginBackend']  # email, mobile number or user ID
+# The administrator who can also log in by typing just "admin". Empty: nobody can.
+ADMIN_LOGIN_EMAIL = env('ADMIN_LOGIN_EMAIL', '').strip().lower()
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},

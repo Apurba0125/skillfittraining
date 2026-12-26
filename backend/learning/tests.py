@@ -718,6 +718,18 @@ class UserIds(Base):
         t.refresh_from_db()
         self.assertEqual(t.user_code, 'SFS000001')
 
+    def test_admin_short_name_opens_only_the_chosen_administrator(self):
+        self.assertIsNone(find_user('admin'))  # off until it is set
+        with override_settings(ADMIN_LOGIN_EMAIL=self.boss.email):
+            self.assertEqual(find_user(' Admin '), self.boss)
+            self.assertEqual(self.post('/api/auth/login', {'login': 'admin', 'password': 'wrong'}).status_code, 400)
+            self.assertEqual(self.post('/api/auth/login', {'login': 'admin', 'password': PW}).status_code, 200)
+            self.client.logout()
+            r = self.client.post('/manage/login/?next=/manage/', {'username': 'admin', 'password': PW}, HTTP_X_CSRFTOKEN=self.csrf())
+            self.assertRedirects(r, '/manage/')
+        with override_settings(ADMIN_LOGIN_EMAIL=self.student.email):
+            self.assertIsNone(find_user('admin'))  # never a student or teacher
+
 
 class OfflineClasses(Base):
     BODY = {'title': 'Lab day', 'course': 'mechanics-jee', 'min': 90, 'offline': True, 'city': 'Salt Lake, Kolkata', 'venue': 'Room 4, 12 College Road'}
