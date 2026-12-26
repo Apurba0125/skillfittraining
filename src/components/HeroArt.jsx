@@ -1,14 +1,8 @@
 /* The drawings of the home slider, one for each slide. Everything is drawn in its finished state;
    the styles only animate towards it, so the pictures are complete when motion is turned off. */
-import { Cover, Pen } from './Cover'
+import { Desk, Pen } from './Cover'
 
 const at = (s) => ({ '--at': `${s}s` })
-
-/* Notebooks. Plain ones fill the stack while there are fewer than three courses. */
-const PLAIN = [{ id: 'plain-1', color: '#2c5d6e', motif: 'triangle' }, { id: 'plain-2', color: '#4f7168', motif: 'atom' }]
-const Books = ({ courses }) => (
-  <>{[...PLAIN.slice(0, Math.max(0, 3 - courses.length)), ...[...courses].reverse()].map((c) => <Cover key={c.id} course={c} plain={c.id.startsWith('plain-')} />)}</>
-)
 
 const Head = ({ x, y, r = 1, hair, top }) => (
   <g transform={`translate(${x} ${y}) scale(${r})`}><path d="M-30 46c0-20 12-30 30-30s30 10 30 30Z" fill={top} /><rect x="-7" y="6" width="14" height="16" rx="6" fill="#d9a987" /><circle r="15" cy="-4" fill="#e8bd9b" /><path d="M-16-3c-2-15 7-20 16-20s18 5 16 20c-4-8-10-11-16-11S-13-10-16-3Z" fill={hair} /></g>
@@ -70,6 +64,8 @@ const Certificate = () => (
   </svg>
 )
 
-export const Scene = ({ id, courses }) => (
-  <div className="desk" aria-hidden>{id === 'live' ? <Lesson /> : id === 'tests' ? <Test /> : id === 'certs' ? <Certificate /> : <Books courses={courses} />}<Pen /></div>
-)
+const ART = { live: Lesson, tests: Test, certs: Certificate }
+export const Scene = ({ id, courses }) => {
+  const Art = ART[id]
+  return Art ? <div className="desk" aria-hidden><Art /><Pen /></div> : <Desk courses={courses} />
+}

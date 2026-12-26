@@ -10,6 +10,7 @@ import { Accordion, Badge, Btn, Chips, Empty, Field, Head, Options, Stars, Ticks
 import { Cover, Motif } from '../components/Cover'
 import { PageHead, Portrait, Ring } from '../components/decor'
 import { Plane } from '../components/Plane'
+import { PayOnceEnd } from '../components/PayOnce'
 import { CourseCard, emailOk, LiveCard, LiveList, SaveBtn, TestAction, TestFacts, useForm } from '../components/bits'
 
 export function Continue({ id }) {
@@ -121,7 +122,7 @@ export function LivePage({ offline = false }) {
   const list = live.filter((l) => l.offline === offline && liveStatus(l) !== 'ended' && (cat === 'all' || course(l.course)?.cat === cat))
   return <><PageHead title={offline ? 'Offline classes' : 'Live classes'} text={`${offline ? 'Meet your teacher in person. ' : ''}Classes marked “Open to all” are for every logged-in student. Others are for students of the course.${offline ? ' The full address is shown to those who can attend.' : ''}`} color={offline ? '#4f7168' : '#8f7a52'} motifs={['speech', 'atom']} /><div className="wrap page">
     <div style={{ marginBottom: 32 }}><Chips list={[{ id: 'all', name: 'All' }, ...depts]} value={cat} onChange={setCat} /></div>
-    {list.length ? <div className="grid wide">{list.map((l) => <LiveCard key={l.id} l={l} />)}</div> : <Empty title={offline ? 'No offline classes scheduled here' : 'No classes scheduled here'} text={offline ? 'Choose another subject, or join a live class online.' : 'Choose another subject, or look at the recorded courses.'}>{offline ? <Btn to="/live">See live classes</Btn> : <Btn to="/courses">See courses</Btn>}</Empty>}</div></>
+    {list.length ? <div className="grid wide">{list.map((l) => <LiveCard key={l.id} l={l} />)}</div> : <Empty title={offline ? 'No offline classes scheduled here' : 'No classes scheduled here'} text={offline ? 'Choose another subject, or join a live class online.' : 'Choose another subject, or look at the recorded courses.'}>{offline ? <Btn to="/live">See live classes</Btn> : <Btn to="/courses">See courses</Btn>}</Empty>}</div><PayOnceEnd art={offline ? undefined : 'live'} /></>
 }
 export function TestsPage() {
   const { s, user, mine, course, dept } = useStore(), [k, setK] = useState(user?.role === 'student' ? 'mine' : 'all')
@@ -132,14 +133,14 @@ export function TestsPage() {
       const c = course(t.course), cat = dept(c.cat)
       return <article key={t.id} className="card row" style={{ flexWrap: 'nowrap', alignItems: 'stretch', gap: 22 }}><div className="cat" style={{ '--c': cat.color, width: 'clamp(84px, 24vw, 150px)', minHeight: 170, flex: 'none' }}><Motif name={c.motif} /></div>
         <div className="stack s grow"><p className="small mute">Week {t.week}, <Link to={`/courses/${c.id}`}>{c.title}</Link></p><h3>{t.title}</h3><p className="small"><TestFacts t={t} /></p><div style={{ marginTop: 6 }}><TestAction t={t} /></div></div></article>
-    })}</div> : <Empty title="No weekly tests here yet" text="Enrol in a course to see its weekly tests."><Btn to="/courses">Browse courses</Btn></Empty>}</div></>
+    })}</div> : <Empty title="No weekly tests here yet" text="Enrol in a course to see its weekly tests."><Btn to="/courses">Browse courses</Btn></Empty>}</div><PayOnceEnd art="tests" /></>
 }
 
 export function TeachersPage() {
   const { s, published } = useStore()
   const list = s.users.filter((u) => u.role === 'teacher' && u.status === 'active' && published.some((c) => c.teacher === u.id))
   return <><PageHead title="Teachers" text="Read how each teacher works, then see their courses." color="#4f7168" motifs={['flask', 'code']} /><div className="wrap page">
-    <div className="grid wide">{list.map((t) => { const n = published.filter((c) => c.teacher === t.id).length; return <article key={t.id} className="card stack"><div className="row" style={{ flexWrap: 'nowrap', gap: 16 }}><Portrait id={t.id} size={92} /><div><h3><Link to={`/teachers/${t.id}`}>{t.name}</Link></h3><p className="mute">{t.title}</p></div></div><p>{t.bio}</p><p className="small mute">{n} {n === 1 ? 'course' : 'courses'}</p></article> })}</div></div></>
+    <div className="grid wide">{list.map((t) => { const n = published.filter((c) => c.teacher === t.id).length; return <article key={t.id} className="card stack"><div className="row" style={{ flexWrap: 'nowrap', gap: 16 }}><Portrait id={t.id} size={92} /><div><h3><Link to={`/teachers/${t.id}`}>{t.name}</Link></h3><p className="mute">{t.title}</p></div></div><p>{t.bio}</p><p className="small mute">{n} {n === 1 ? 'course' : 'courses'}</p></article> })}</div></div><PayOnceEnd /></>
 }
 export function TeacherPage() {
   const { id } = useParams(), { person, published } = useStore(), t = person(id)
@@ -151,9 +152,9 @@ export function TeacherPage() {
 
 export function AboutPage() {
   const { published, live, s } = useStore()
-  return <div className="wrap page"><div className="split" style={{ alignItems: 'center' }}><div className="stack l"><h1>One place for lessons, live classes and tests</h1><p className="lead">{BRAND.name} brings recorded courses, live classes, doubt solving and weekly tests together, so a student does not need a different app for each.</p>
+  return <><div className="wrap page"><div className="split" style={{ alignItems: 'center' }}><div className="stack l"><h1>One place for lessons, live classes and tests</h1><p className="lead">{BRAND.name} brings recorded courses, live classes, doubt solving and weekly tests together, so a student does not need a different app for each.</p>
     <p className="lead">Students register with their email and mobile number, buy a course once and keep it, learn and take the weekly tests. Teachers, added by the administrator, upload lesson videos and notes, set the tests and answer doubts. Administrators set prices and review every course before it reaches the catalogue.</p><div className="row"><Btn to="/courses">Browse courses</Btn><Btn kind="line" to="/contact?topic=Teaching">Teach with us</Btn></div></div>
-    <div className="card divide">{[[published.length, 'published courses'], [published.reduce((a, c) => a + allLessons(c).length, 0), 'lessons'], [live.length, 'classes on the timetable'], [s.tests.filter((t) => t.published).length, 'weekly tests']].map(([n, t]) => <div key={t} className="row" style={{ gap: 18 }}><b style={{ font: '460 46px/1 var(--display)', fontVariantNumeric: 'lining-nums', color: 'var(--brand)', width: 80 }}>{n}</b>{t}</div>)}</div></div></div>
+    <div className="card divide">{[[published.length, 'published courses'], [published.reduce((a, c) => a + allLessons(c).length, 0), 'lessons'], [live.length, 'classes on the timetable'], [s.tests.filter((t) => t.published).length, 'weekly tests']].map(([n, t]) => <div key={t} className="row" style={{ gap: 18 }}><b style={{ font: '460 46px/1 var(--display)', fontVariantNumeric: 'lining-nums', color: 'var(--brand)', width: 80 }}>{n}</b>{t}</div>)}</div></div></div><PayOnceEnd art="certs" /></>
 }
 
 export function ContactPage() {

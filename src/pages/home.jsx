@@ -5,11 +5,12 @@ import { liveStatus, time, useStore } from '../store'
 import { allLessons } from '../data/courses'
 import { BRAND } from '../data/seed'
 import { Accordion, Btn, Chips, Head } from '../components/ui'
-import { Cover, Motif } from '../components/Cover'
+import { Motif } from '../components/Cover'
 import { CourseCard, LiveCard, Question } from '../components/bits'
 import { Portrait } from '../components/decor'
 import { Plane } from '../components/Plane'
 import { HeroSlider } from '../components/HeroSlider'
+import { PayOnce } from '../components/PayOnce'
 import { Continue } from './public'
 
 const FAQ = [
@@ -81,11 +82,7 @@ export function HomePage() {
         <div className="people reveal">{teachers.map((t) => <Link key={t.id} to={`/teachers/${t.id}`}><Portrait id={t.id} tall /><b>{t.name}</b><span className="mute small">{t.title}</span></Link>)}</div>
       </div></section>
 
-      <section className="wrap"><div className="plus">
-        <Plane />
-        <div className="stack"><h2>Pay once, keep the course</h2><p className="lead">One payment opens every lesson, the teacher’s notes, live classes and weekly tests, with a certificate when you finish.</p><div className="row"><Btn kind="white" to="/courses">Browse courses</Btn></div></div>
-        <div className="fan" aria-hidden>{pick(['cell-biology-neet', 'data-analysis', 'react-interfaces', 'science-class-9']).map((c) => <Cover key={c.id} course={c} />)}</div>
-      </div></section>
+      <section className="wrap"><PayOnce /></section>
 
       <section className="band"><div className="wrap split">
         <div><Head title="Common questions" />{FAQ.map(([a, b], i) => <Accordion key={a} title={a} open={i === 0}>{b}</Accordion>)}</div>

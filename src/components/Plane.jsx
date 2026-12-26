@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId } from 'react'
+import { useSeen } from './useSeen'
 
 /* The paper plane seen across the site. It flies along its dotted trail once, when it first comes into view.
    `className` places it, `light` recolours it for pale backgrounds, `long` gives it a longer flight. */
@@ -7,12 +8,7 @@ const LONG = { d: 'M6 100C90 124 190 112 236 70 262 46 244 14 220 24 196 34 214 
 
 export function Plane({ className = '', light, long }) {
   const { d, w, h, end } = long ? LONG : SHORT
-  const ref = useRef(null), id = useId(), [seen, setSeen] = useState(false)
-  useEffect(() => {
-    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); o.disconnect() } }, { threshold: 0.6 })
-    o.observe(ref.current)
-    return () => o.disconnect()
-  }, [])
+  const id = useId(), [ref, seen] = useSeen()
   const cls = ['plane', light && 'light', long && 'long', seen && 'seen', className].filter(Boolean).join(' ')
   return (
     <svg ref={ref} className={cls} viewBox={`0 0 ${w} ${h}`} aria-hidden>

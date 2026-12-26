@@ -9,7 +9,7 @@ import { Plane } from '../components/Plane'
 import { Portrait } from '../components/decor'
 import { ProfilePhoto } from '../components/Picture'
 
-const Side = () => { const { published } = useStore(); return <div className="pic"><Plane /><Desk courses={[published[1], published[5], published[3]].filter(Boolean)} /></div> }
+const Side = () => { const { published } = useStore(); return <div className="pic"><Plane /><Desk courses={published.slice(0, 3)} /></div> }
 const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null)
 
 export function LoginPage() {
