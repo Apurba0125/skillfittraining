@@ -117,7 +117,7 @@ function Footer() {
         <div><h3>{BRAND.name}</h3>{[['/about', 'About'], ['/teachers', 'Teachers'], ['/contact?topic=Teaching', 'Teach with us'], ['/register', 'Register']].map(([a, b]) => <div key={a}><Link to={a}>{b}</Link></div>)}</div>
         <div><h3>Support</h3>{[['/help', 'User manual'], ['/contact', 'Contact'], ['/terms', 'Terms and privacy']].map(([a, b]) => <div key={a}><Link to={a}>{b}</Link></div>)}</div>
       </div>
-      <div className="wrap end"><span>© {new Date().getFullYear()} {BRAND.name}</span><span>Demo version: the people, courses and ratings shown are samples.</span></div>
+      <div className="wrap end"><span>© {new Date().getFullYear()} {BRAND.name}</span></div>
       <FooterScene name={BRAND.name} />
     </footer>
   )
